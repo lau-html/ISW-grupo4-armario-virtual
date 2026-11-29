@@ -51,6 +51,7 @@ import icai.dtc.isw.Temporada;
 import icai.dtc.isw.TipoPrenda;
 import icai.dtc.isw.VisualizarNumPrendas;
 import icai.dtc.isw.domain.Usuario;
+import icai.dtc.isw.GeneradorAleatorio;
 
 
 // VENTANA PRINCIPAL DE dressB: se abre después de iniciar sesión.
@@ -583,6 +584,11 @@ public class JVentana extends JFrame {
 
         barraInferior.add(btnGuardarOutfit);
         barraInferior.add(btnLimpiar);
+        // outfit aleatorio
+        JButton btnAleatorio = crearBoton("Outfit Aleatorio");
+        btnAleatorio.addActionListener(e ->
+                new DialogoOutfitAleatorio(this, todasLasPrendas, new GeneradorAleatorio(), this::recargarOutfitsDesdeBD).setVisible(true));
+        barraInferior.add(btnAleatorio);
         panel.add(barraInferior, BorderLayout.SOUTH);
 
         recargarOutfitsDesdeBD();
