@@ -52,6 +52,7 @@ import icai.dtc.isw.TipoPrenda;
 import icai.dtc.isw.VisualizarNumPrendas;
 import icai.dtc.isw.domain.Usuario;
 import icai.dtc.isw.GeneradorAleatorio;
+import icai.dtc.isw.GestorUsoPrendas;
 
 
 // VENTANA PRINCIPAL DE dressB: se abre después de iniciar sesión.
@@ -100,6 +101,7 @@ public class JVentana extends JFrame {
 
     // SPRINT 3 (Cristina): sección de outfits favoritos
     private final List<Outfit> todosLosOutfits = new ArrayList<>(); // todos los outfits del usuario, sin filtrar
+    private final GestorUsoPrendas gestorUsoPrendas = new GestorUsoPrendas(); //  para saber que prendas no estan en ningun outfit
     private boolean soloFavoritos = false; // true = la lista solo enseña los favoritos
     private JButton btnFavoritosOutfits; // botón "Todos / ★ Favoritos" encima de la lista
 
@@ -337,6 +339,11 @@ public class JVentana extends JFrame {
         todosLosOutfits.clear();
         todosLosOutfits.addAll(guardados);
         mostrarOutfits();
+        refrescarVista();//repinto las tarjetas para que se actualice la marca de "Sin usar"
+    }
+    // true si la prenda no esta en ningun outfit guardado (lo usa TarjetaPrenda para marcarla)
+    public boolean estaSinUsar(Prenda prenda) {
+        return gestorUsoPrendas.estaSinUsar(prenda, todosLosOutfits);
     }
 
     // SPRINT 3 (Cristina): pinta en la lista todos los outfits o solo los favoritos, según el botón

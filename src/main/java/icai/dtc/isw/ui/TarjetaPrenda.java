@@ -20,6 +20,7 @@ import javax.swing.ImageIcon;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.SwingConstants;
+import javax.swing.Box;
 
 import icai.dtc.isw.Prenda;
 
@@ -108,6 +109,17 @@ public class TarjetaPrenda extends JPanel {
 
         panelTextos.add(lblNombre);
         panelTextos.add(lblDatos);
+        // si la prenda no esta en ningun outfit, lo indico con una etiqueta
+        if (ventana != null && ventana.estaSinUsar(prenda)) {
+            JLabel lblSinUsar = new JLabel("Sin usar en outfits");
+            lblSinUsar.setFont(Tema.getInstancia().crearFuente(Font.BOLD, 11));
+            lblSinUsar.setForeground(Tema.CREMA);
+            lblSinUsar.setBackground(Tema.ROSA);
+            lblSinUsar.setOpaque(true);
+            lblSinUsar.setBorder(BorderFactory.createEmptyBorder(2, 8, 2, 8));
+            panelTextos.add(Box.createVerticalStrut(4)); // un poco de espacio encima
+            panelTextos.add(lblSinUsar);
+        }
         return panelTextos;
     }
 
