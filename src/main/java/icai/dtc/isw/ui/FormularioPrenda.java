@@ -42,9 +42,11 @@ public class FormularioPrenda extends JFrame {
         this.ventanaPrincipal = ventanaPrincipal;
 
         setTitle("dressB - Nueva prenda");
-        setSize(420, 540);
+        setSize(500, 540); // lau: lo he hecho un poco mas ancho para que no quede cortado el texto
         setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
         setLayout(new BorderLayout(10, 10));
+        Tema tema = Tema.getInstancia(); // la instancia de tema
+        getContentPane().setBackground(Tema.CREMA); // fondo crema detras
 
         txtNombre = new JTextField();
         txtDescripcion = new JTextField();
@@ -54,25 +56,29 @@ public class FormularioPrenda extends JFrame {
         cbTipo = new JComboBox<>(TipoPrenda.values());
         cbEstilo = new JComboBox<>(EstiloPrenda.values());
         cbTemporada = new JComboBox<>(Temporada.values());
+        tema.estilizarDesplegable(cbTipo); // fuente y color de Tema
+        tema.estilizarDesplegable(cbEstilo);
+        tema.estilizarDesplegable(cbTemporada);
 
         JPanel campos = new JPanel(new GridLayout(8, 2, 10, 10));
-        campos.add(new JLabel(" Nombre:"));
+        campos.setBackground(Tema.CREMA); // fondo campos crema
+        campos.add(tema.crearEtiquetaNegrita(" Nombre:"));
         campos.add(txtNombre);
-        campos.add(new JLabel(" Tipo / Categoría:"));
+        campos.add(tema.crearEtiquetaNegrita(" Tipo / Categoría:"));
         campos.add(cbTipo);
-        campos.add(new JLabel(" Descripción:"));
+        campos.add(tema.crearEtiquetaNegrita(" Descripción:"));
         campos.add(txtDescripcion);
-        campos.add(new JLabel(" Estilo:"));
+        campos.add(tema.crearEtiquetaNegrita(" Estilo:"));
         campos.add(cbEstilo);
-        campos.add(new JLabel(" Color:"));
+        campos.add(tema.crearEtiquetaNegrita(" Color:"));
         campos.add(txtColor);
-        campos.add(new JLabel(" Marca:"));
+        campos.add(tema.crearEtiquetaNegrita(" Marca:"));
         campos.add(txtMarca);
-        campos.add(new JLabel(" Temporada:"));
+        campos.add(tema.crearEtiquetaNegrita(" Temporada:"));
         campos.add(cbTemporada);
 
-        btnFoto = new JButton("Seleccionar foto...");
-        lblFoto = new JLabel("Sin foto");
+        btnFoto = tema.crearBoton("Seleccionar foto..."); 
+        lblFoto = tema.crearEtiqueta("Sin foto");
         btnFoto.addActionListener(e -> {
             String ruta = SelectorFoto.elegirFoto(this);
             if (ruta != null) {
@@ -81,26 +87,30 @@ public class FormularioPrenda extends JFrame {
             }
         });
         JPanel panelFoto = new JPanel(new BorderLayout(5, 0));
+        panelFoto.setBackground(Tema.CREMA);
         panelFoto.add(btnFoto, BorderLayout.WEST);
         panelFoto.add(lblFoto, BorderLayout.CENTER);
-        campos.add(new JLabel(" Foto:"));
+        campos.add(tema.crearEtiquetaNegrita(" Foto:"));
         campos.add(panelFoto);
 
         List<String> categorias = ventanaPrincipal != null
                 ? ventanaPrincipal.getCategoriasPersonalizadas() : new ArrayList<>();
         selectorCategorias = new SelectorCategorias(categorias, null);
         JPanel panelCategorias = new JPanel(new BorderLayout(10, 0));
-        panelCategorias.add(new JLabel(" Categorías:"), BorderLayout.WEST);
+        panelCategorias.setBackground(Tema.CREMA);
+        panelCategorias.add(tema.crearEtiquetaNegrita(" Categorías:"), BorderLayout.WEST);
         panelCategorias.add(selectorCategorias, BorderLayout.CENTER);
 
-        btnGuardar = new JButton("Guardar Prenda");
+        btnGuardar = tema.crearBoton("Guardar Prenda"); 
         btnGuardar.addActionListener(e -> guardarDatos());
 
         JPanel zonaInferior = new JPanel(new BorderLayout(0, 10));
+        zonaInferior.setBackground(Tema.CREMA);
         zonaInferior.add(panelCategorias, BorderLayout.CENTER);
         zonaInferior.add(btnGuardar, BorderLayout.SOUTH);
 
         JPanel contenido = new JPanel(new BorderLayout(0, 10));
+        contenido.setBackground(Tema.CREMA);
         contenido.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
         contenido.add(campos, BorderLayout.CENTER);
         contenido.add(zonaInferior, BorderLayout.SOUTH);

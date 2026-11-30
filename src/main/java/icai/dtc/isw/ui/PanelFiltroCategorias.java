@@ -28,9 +28,8 @@ public class PanelFiltroCategorias extends JPanel {
         void mostrarPrendas(List<Prenda> prendas);
     }
 
-    // Colores corporativos directos para evitar el fallo de importación cruzada
-    private static final Color CREMA = new Color(251, 246, 241);
-    private static final Color BURDEOS = new Color(87, 6, 45);
+    private static final Color CREMA = Tema.CREMA; 
+    private static final Color BURDEOS = Tema.BURDEOS;
 
     private final GestorCategorias gestorCategorias = new GestorCategorias(); // llamo al gestor de categorias para poder categorizar y filtrar las prendas
     private final JButton botonCategorias = new JButton(); // boton que abre el menu de categorias para filtrar
@@ -61,6 +60,7 @@ public class PanelFiltroCategorias extends JPanel {
         botonCategorias.addActionListener(e -> menuCategorias.show(botonCategorias, 0, botonCategorias.getHeight())); // al pulsar el boton, abre el menu de categorias justo debajo
 
         setBackground(CREMA);
+        menuCategorias.setBackground(CREMA); // el fondo del menu desplegable tambien crema
         rellenarMenu(); // rellena el menu con las categorias disponibles, definido debajo
         actualizarTextoBoton(); // texto del boton con los filtros activos
         add(botonCategorias);
@@ -72,20 +72,27 @@ public class PanelFiltroCategorias extends JPanel {
         menuCategorias.removeAll(); // vacio el menu para rellenarlo con las categorias de ahora, si se han añadido prendas nuevas o quitado, se actualiza
 
         for (String atributo : gestorCategorias.nombresAtributos()) { // un submenu por atributo registrado en el gestor
-            JMenu submenu = new JMenu(atributo); // JMenu -> fila de menu que se despliega a un lado
+            JMenu submenu = new JMenu(atributo);
+            Tema.getInstancia().estilizarOpcionMenu(submenu);
+            submenu.getPopupMenu().setBackground(CREMA);
             for (String valor : gestorCategorias.valoresDeAtributo(prendas, atributo)) {
                 JMenuItem opcion = new JMenuItem(valor);
-                opcion.addActionListener(e -> aplicarFiltro(atributo, valor)); // al pulsar, guarda el valor para ese criterio
+                Tema.getInstancia().estilizarOpcionMenu(opcion); 
+                opcion.addActionListener(e -> aplicarFiltro(atributo, valor));
                 submenu.add(opcion);
             }
             anadirOpcionQuitar(submenu, atributo); // si este criterio tiene filtro activo, opcion de quitarlo
+            
             menuCategorias.add(submenu);
     }
 
         // submenu de categorias personalizadas, los nombres salen del gestor, aunque no esten en prendas todavia, aunque no funcionara el usuario puede filtrar por algo que una prenda aun no tiene
         JMenu submenuPers = new JMenu("Categorías personalizadas"); // la clave del mapa de filtros es "categoriaPersonalizada"
+        Tema.getInstancia().estilizarOpcionMenu(submenuPers);
+        submenuPers.getPopupMenu().setBackground(CREMA);
         for (String nombre : gestorPers.getCategorias()) {
             JMenuItem opcion = new JMenuItem(nombre);
+            Tema.getInstancia().estilizarOpcionMenu(opcion);
             opcion.addActionListener(e -> aplicarFiltro("categoriaPersonalizada", nombre));
             submenuPers.add(opcion);
         }
@@ -93,6 +100,7 @@ public class PanelFiltroCategorias extends JPanel {
         // opcion para borrar una categoria personalizada
         submenuPers.addSeparator();
         JMenuItem borrar = new JMenuItem("Borrar categoría...");
+        Tema.getInstancia().estilizarOpcionMenu(borrar);
         borrar.addActionListener(e -> {
             if (DialogoBorrarCategoria.mostrar(this, gestorPers, prendas)) {
                 // si estaba filtrando por la categoria borrada, quito ese filtro
@@ -109,6 +117,7 @@ public class PanelFiltroCategorias extends JPanel {
         if (!filtrosActivos.isEmpty()) { // opcion para limpiar todos los filtros de golpe
             menuCategorias.addSeparator();
             JMenuItem quitarTodos = new JMenuItem("Quitar todos los filtros");
+            Tema.getInstancia().estilizarOpcionMenu(quitarTodos);
             quitarTodos.addActionListener(e -> {
                 filtrosActivos.clear();
                 reaplicar();
@@ -121,6 +130,7 @@ public class PanelFiltroCategorias extends JPanel {
     private void anadirOpcionQuitar(JMenu submenu, String criterio) {
         if (filtrosActivos.containsKey(criterio)) {
             JMenuItem quitar = new JMenuItem("Quitar filtro");
+            Tema.getInstancia().estilizarOpcionMenu(quitar);
             quitar.addActionListener(e -> quitarFiltro(criterio));
             submenu.addSeparator();
             submenu.add(quitar);

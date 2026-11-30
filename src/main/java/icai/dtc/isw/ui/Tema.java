@@ -12,7 +12,9 @@ import java.util.Map;
 
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
+import javax.swing.JComboBox;
 import javax.swing.JLabel;
+import javax.swing.JMenuItem;
 import javax.swing.JPanel;
 import javax.swing.SwingConstants;
 
@@ -42,6 +44,7 @@ public class Tema {
     public final Font fuenteNegrita = crearFuente(Font.BOLD, 13);
     public final Font fuenteTitulo = crearFuenteTitulo(15); // Gasoek One a tamaño 15 para titulos
     public final Font fuenteTituloSec = crearFuenteTituloSec(15);
+    
 
     private Tema() {
         // constructor privado para que nadie cree otra instancia - Singleton
@@ -136,5 +139,32 @@ public class Tema {
         lblTitulo.setForeground(BURDEOS);
         tarjeta.add(lblTitulo, java.awt.BorderLayout.SOUTH);
         return tarjeta;
+    }
+
+    // etiqueta
+    public JLabel crearEtiqueta(String texto) {
+        JLabel etiqueta = new JLabel(texto); // crear etiqueta con el texto que le pasas
+        etiqueta.setFont(fuenteNormal); // fuente de Tema preset
+        etiqueta.setForeground(BURDEOS); // color de texto
+        return etiqueta; // la devuelve ya con estilo app
+    }
+
+    // etiqueta negrita
+    public JLabel crearEtiquetaNegrita(String texto) {
+        JLabel etiqueta = crearEtiqueta(texto);
+        etiqueta.setFont(etiqueta.getFont().deriveFont(Font.BOLD)); 
+        return etiqueta; 
+    }
+
+    public void estilizarDesplegable(JComboBox<?> desplegable) { // el <?> significa que sirve para cualquier tipo de jcombobox (cualquier tipo de desplegable)
+        desplegable.setFont(fuenteNormal); // fuente de Tema en los desplegables
+        desplegable.setForeground(BURDEOS); // color del texto burdeos dentro del desplegable
+    }
+
+    public void estilizarOpcionMenu(JMenuItem opcion) { // para las opciones de los menus desplegables
+    opcion.setOpaque(true); 
+    opcion.setBackground(CREMA); 
+    opcion.setForeground(BURDEOS); 
+    opcion.setFont(fuenteNormal); 
     }
 }

@@ -1,10 +1,12 @@
 package icai.dtc.isw.ui;
 
-import icai.dtc.isw.CategoriaPrenda;
-import icai.dtc.isw.GeneradorOutfit;
-import icai.dtc.isw.GestorOutfits;
-import icai.dtc.isw.Outfit;
-import icai.dtc.isw.Prenda;
+import java.awt.BorderLayout;
+import java.awt.FlowLayout;
+import java.awt.Image;
+import java.awt.Window;
+import java.io.File;
+import java.util.ArrayList;
+import java.util.List;
 
 import javax.swing.BorderFactory;
 import javax.swing.BoxLayout;
@@ -16,13 +18,12 @@ import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.SwingConstants;
-import java.awt.BorderLayout;
-import java.awt.FlowLayout;
-import java.awt.Image;
-import java.awt.Window;
-import java.io.File;
-import java.util.ArrayList;
-import java.util.List;
+
+import icai.dtc.isw.CategoriaPrenda;
+import icai.dtc.isw.GeneradorOutfit;
+import icai.dtc.isw.GestorOutfits;
+import icai.dtc.isw.Outfit;
+import icai.dtc.isw.Prenda;
 
 //  ventana que muestra un outfit generado con un GeneradorOutfit .
 // "Otro" genera uno nuevo y "Guardar outfit" lo guarda con un nombre
@@ -86,6 +87,7 @@ public class DialogoOutfitAleatorio extends JDialog {
             JLabel aviso = new JLabel("<html><center>No hay prendas suficientes para crear un outfit.<br>"
                     + "Necesitas al menos una prenda de arriba y una de abajo.</center></html>", SwingConstants.CENTER);
             aviso.setFont(Tema.getInstancia().fuenteNormal);
+            aviso.setForeground(Tema.BURDEOS);
             aviso.setBorder(BorderFactory.createEmptyBorder(30, 20, 30, 20));
             panelPrendas.add(aviso);
         } else {
