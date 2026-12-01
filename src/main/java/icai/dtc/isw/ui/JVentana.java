@@ -15,6 +15,7 @@ import java.awt.Insets;
 import java.awt.Rectangle;
 import java.awt.RenderingHints;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 
 import javax.swing.BorderFactory;
@@ -23,6 +24,7 @@ import javax.swing.BoxLayout;
 import javax.swing.DefaultListCellRenderer;
 import javax.swing.DefaultListModel;
 import javax.swing.ImageIcon;
+import javax.swing.JDialog;
 import javax.swing.JButton;
 import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
@@ -355,6 +357,54 @@ public class JVentana extends JFrame {
         mostrarOutfits();
         refrescarVista();//repinto las tarjetas para que se actualice la marca de "Sin usar"
     }
+    // Ventana con las fotos del outfit, de arriba abajo: parte de arriba, de abajo, calzado y accesorios
+    private void mostrarImagenesOutfit(Outfit outfit) {
+        JDialog dialog = new JDialog(this, "Outfit: " + outfit.getNombre(), true);
+        dialog.getContentPane().setBackground(CREMA);
+
+        List<Prenda> ordenadas = new ArrayList<>(outfit.getPrendas());
+        ordenadas.sort(Comparator.comparingInt(p -> p.getCategoria().ordinal()));
+
+        JPanel panelFotos = new JPanel(new GridLayout(0, 1, 10, 10));
+        panelFotos.setBackground(CREMA);
+        panelFotos.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
+        for (Prenda prenda : ordenadas) {
+            panelFotos.add(crearLabelFotoPrenda(prenda));
+        }
+
+        JScrollPane scroll = new JScrollPane(panelFotos);
+        scroll.setBorder(null);
+        dialog.add(scroll, BorderLayout.CENTER);
+
+        JButton btnEditar = crearBoton("Editar outfit");
+        btnEditar.addActionListener(e -> {
+            dialog.dispose();
+            cargarOutfitParaEditar(outfit);
+        });
+        JPanel barra = new JPanel();
+        barra.setBackground(CREMA);
+        barra.add(btnEditar);
+        dialog.add(barra, BorderLayout.SOUTH);
+
+        dialog.setSize(320, Math.min(720, 140 + ordenadas.size() * 190));
+        dialog.setLocationRelativeTo(this);
+        dialog.setVisible(true);
+    }
+
+    private JLabel crearLabelFotoPrenda(Prenda prenda) {
+        JLabel lbl = new JLabel(prenda.getNombre(), SwingConstants.CENTER);
+        lbl.setHorizontalTextPosition(SwingConstants.CENTER);
+        lbl.setVerticalTextPosition(SwingConstants.BOTTOM);
+        if (prenda.getRutaFoto() != null && !prenda.getRutaFoto().isEmpty()) {
+            try {
+                Image img = new ImageIcon(prenda.getRutaFoto()).getImage().getScaledInstance(150, 150, Image.SCALE_SMOOTH);
+                lbl.setIcon(new ImageIcon(img));
+            } catch (Exception ignored) {
+            }
+        }
+        return lbl;
+    }
+
     // true si la prenda no esta en ningun outfit guardado (lo usa TarjetaPrenda para marcarla)
     public boolean estaSinUsar(Prenda prenda) {
         return gestorUsoPrendas.estaSinUsar(prenda, todosLosOutfits);
@@ -461,8 +511,13 @@ public class JVentana extends JFrame {
                 panelFila.setBackground(isSelected ? ROSA : CREMA);
                 panelFila.setBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, new Color(235, 225, 218)));
 
-                String estrella = o.isFavorito() ? "★ " : "☆ "; // SPRINT 3: clic en la estrella para marcar o desmarcar
-                JLabel lblTexto = new JLabel(estrella + o.toString());
+                JLabel lblEstrella = new JLabel(o.isFavorito() ? "★" : "☆"); // SPRINT 3: clic en la estrella para marcar o desmarcar
+                lblEstrella.setFont(new Font("Segoe UI Symbol", Font.PLAIN, 16));
+                lblEstrella.setForeground(BURDEOS);
+                lblEstrella.setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 0));
+                panelFila.add(lblEstrella, BorderLayout.WEST);
+
+                JLabel lblTexto = new JLabel(o.toString());
                 lblTexto.setForeground(BURDEOS);
                 lblTexto.setFont(Tema.getInstancia().fuenteNormal);
                 lblTexto.setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 8));
@@ -513,23 +568,23 @@ public class JVentana extends JFrame {
                         return;
                     }
 
-                    // Doble clic: cargar el outfit en el formulario para EDITARLO
+                    // Doble clic: ver las prendas del outfit con sus fotos
                     if (e.getClickCount() == 2) {
-                        cargarOutfitParaEditar(outfitSeleccionado);
+                        mostrarImagenesOutfit(outfitSeleccionado);
                     }
                 }
             }
         });
 
-        JScrollPane scrollOutfits = new JScrollPane(listaOutfits);
-        scrollOutfits.setBorder(BorderFactory.createTitledBorder(
-                BorderFactory.createLineBorder(ROSA), "Mis Outfits (☆ marcar favorito · doble clic editar)",
+        JScrollPane scrollOutfits = new JScrollPane(listaOutfits);        scrollOutfits.setBorder(BorderFactory.createTitledBorder(
+                BorderFactory.createLineBorder(ROSA), "Mis Outfits (doble clic: ver prendas)",
                 javax.swing.border.TitledBorder.LEFT, javax.swing.border.TitledBorder.TOP,
 
         Tema.getInstancia().crearFuente(Font.BOLD, 14), BURDEOS));
         
         scrollOutfits.getViewport().setBackground(CREMA);
-        scrollOutfits.setPreferredSize(new java.awt.Dimension(260, 0));
+        scrollOutfits.setPreferredSize(new java.awt.Dimension(400, 0));
+        scrollOutfits.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
 
         JPanel panelCentralDividido = new JPanel(new BorderLayout(15, 0));
         panelCentralDividido.setBackground(CREMA);
