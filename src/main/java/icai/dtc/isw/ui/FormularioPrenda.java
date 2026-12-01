@@ -7,6 +7,7 @@ import java.util.List;
 
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
+import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
@@ -27,6 +28,7 @@ public class FormularioPrenda extends JFrame {
     private JComboBox<TipoPrenda> cbTipo;
     private JComboBox<EstiloPrenda> cbEstilo;
     private JComboBox<Temporada> cbTemporada;
+    private JCheckBox chkAccesorio;
     private JButton btnGuardar;
     private JVentana ventanaPrincipal;
     private JButton btnFoto;
@@ -42,7 +44,7 @@ public class FormularioPrenda extends JFrame {
         this.ventanaPrincipal = ventanaPrincipal;
 
         setTitle("dressB - Nueva prenda");
-        setSize(500, 540); // lau: lo he hecho un poco mas ancho para que no quede cortado el texto
+        setSize(500, 540);
         setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
         setLayout(new BorderLayout(10, 10));
         Tema tema = Tema.getInstancia(); // la instancia de tema
@@ -63,8 +65,10 @@ public class FormularioPrenda extends JFrame {
         tema.estilizarDesplegable(cbTipo); // fuente y color de Tema
         tema.estilizarDesplegable(cbEstilo);
         tema.estilizarDesplegable(cbTemporada);
+        chkAccesorio = new JCheckBox("Se puede usar como accesorio");
+        chkAccesorio.setBackground(Tema.CREMA);
 
-        JPanel campos = new JPanel(new GridLayout(8, 2, 10, 10));
+        JPanel campos = new JPanel(new GridLayout(9, 2, 10, 10));
         campos.setBackground(Tema.CREMA); // fondo campos crema
         campos.add(tema.crearEtiquetaNegrita(" Nombre:"));
         campos.add(txtNombre);
@@ -80,6 +84,8 @@ public class FormularioPrenda extends JFrame {
         campos.add(txtMarca);
         campos.add(tema.crearEtiquetaNegrita(" Temporada:"));
         campos.add(cbTemporada);
+        campos.add(tema.crearEtiquetaNegrita(" Accesorio:"));
+        campos.add(chkAccesorio);
 
         btnFoto = tema.crearBoton("Seleccionar foto..."); 
         lblFoto = tema.crearEtiqueta("Sin foto");
@@ -137,6 +143,7 @@ public class FormularioPrenda extends JFrame {
 
         Prenda nuevaPrenda = new Prenda(nombre, descripcion, tipo, color, estilo, marca, temporada);
         nuevaPrenda.setRutaFoto(rutaFotoSeleccionada);
+        nuevaPrenda.setUsableComoAccesorio(chkAccesorio.isSelected());
         nuevaPrenda.setCategoriasPersonalizadas(new ArrayList<>(selectorCategorias.getSeleccionadas()));
         if (ventanaPrincipal != null) {
             ventanaPrincipal.agregarPrenda(nuevaPrenda);

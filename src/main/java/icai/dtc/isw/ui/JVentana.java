@@ -817,6 +817,8 @@ public class JVentana extends JFrame {
         JComboBox<Temporada> cbTemporada = new JComboBox<>(Temporada.values());
         Tema.getInstancia().estilizarDesplegable(cbTemporada);
         cbTemporada.setSelectedItem(prenda.getTemporadaPrenda());
+        JCheckBox chkAccesorio = new JCheckBox("Se puede usar como accesorio", prenda.isUsableComoAccesorio());
+        chkAccesorio.setBackground(CREMA);
         SelectorCategorias selectorCategorias = new SelectorCategorias(
                 getCategoriasPersonalizadas(), prenda.getCategoriasPersonalizadas());
         // Foto: se guarda en un array para poder cambiarla desde el botón
@@ -836,7 +838,7 @@ public class JVentana extends JFrame {
         panelFoto.add(lblFoto, BorderLayout.CENTER);
 
         Tema tema = Tema.getInstancia(); // llamo la instancia de tema
-        JPanel campos = new JPanel(new GridLayout(8, 2, 8, 8));
+        JPanel campos = new JPanel(new GridLayout(9, 2, 8, 8));
         campos.setBackground(CREMA); 
         campos.add(tema.crearEtiquetaNegrita("Nombre:"));      campos.add(txtNombre);
         campos.add(tema.crearEtiquetaNegrita("Descripción:")); campos.add(txtDescripcion);
@@ -845,6 +847,7 @@ public class JVentana extends JFrame {
         campos.add(tema.crearEtiquetaNegrita("Color:"));       campos.add(txtColor);
         campos.add(tema.crearEtiquetaNegrita("Marca:"));       campos.add(txtMarca);
         campos.add(tema.crearEtiquetaNegrita("Temporada:"));   campos.add(cbTemporada);
+        campos.add(tema.crearEtiquetaNegrita("Accesorio:"));   campos.add(chkAccesorio);
         campos.add(tema.crearEtiquetaNegrita("Foto:"));        campos.add(panelFoto);
 
         JPanel panelCategorias = new JPanel(new BorderLayout(8, 0));
@@ -872,6 +875,7 @@ public class JVentana extends JFrame {
             cambios.setColor(txtColor.getText().trim());
             cambios.setMarca(txtMarca.getText().trim());
             cambios.setTemporadaPrenda((Temporada) cbTemporada.getSelectedItem());
+            cambios.setUsableComoAccesorio(chkAccesorio.isSelected());
             // SPRINT 2: el cambio se guarda también en la base de datos
             boolean editada = gestorPrendas.editarPrendaGuardada(todasLasPrendas, cambios);
             if (!editada) {

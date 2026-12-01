@@ -55,7 +55,7 @@ public class GestorOutfits {
 
         if (accesorios != null) {
             for (Prenda acc : accesorios) {
-                if (!esDeCategoria(acc, "ACCESORIO")) {
+                if (!acc.isUsableComoAccesorio() && !esDeCategoria(acc, "ACCESORIO")) {
                     throw new IllegalArgumentException("Una prenda normal no puede asignarse como accesorio.");
                 }
                 prendasFinales.add(acc);
@@ -72,7 +72,7 @@ public class GestorOutfits {
         }
     }
 
-    // SPRINT 3 (Cristina): devuelve solo los outfits marcados como favoritos, en el mismo orden.
+    // SPRINT 3: devuelve solo los outfits marcados como favoritos, en el mismo orden.
     // No usa la base de datos, trabaja con la lista que ya está cargada.
     public List<Outfit> filtrarFavoritos(List<Outfit> outfits) {
         List<Outfit> favoritos = new ArrayList<>();
@@ -100,7 +100,7 @@ public class GestorOutfits {
         return false;
     }
 
-    // Método auxiliar para comprobar el tipo/categoría de la prenda
+    // Metodo auxiliar para comprobar el tipo/categoría de la prenda
     private boolean esDeCategoria(Prenda prenda, String categoriaEsperada) {
         String tipo = prenda.getTipo();
         if (tipo == null) return false;

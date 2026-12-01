@@ -4,6 +4,7 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.Test;
 
@@ -64,5 +65,28 @@ class EdicionPrendaTest {
 
         gestor.aplicarCambios(List.of(original), cambios);
         assertEquals(List.of("Para salir"), original.getCategoriasPersonalizadas());
+    }
+
+    @Test
+    void aplicarCambiosActualizaLaMarcaDeAccesorio() {
+        Prenda original = prendaOriginal();
+        GestorPrendas gestor = new GestorPrendas();
+
+        Prenda cambios = new Prenda();
+        cambios.setId(1);
+        cambios.setNombre("Camiseta");
+        cambios.setUsableComoAccesorio(true);
+
+        assertTrue(gestor.aplicarCambios(List.of(original), cambios));
+        assertTrue(original.isUsableComoAccesorio());
+    }
+
+    @Test
+    void prendaNormalNoMarcadaNoPuedeIrComoAccesorio() {
+        Prenda abrigo = new Prenda(2, "Abrigo", "Abrigo/Cazadora", "Negro");
+        Outfit outfit = new Outfit();
+
+        assertThrows(IllegalArgumentException.class, () ->
+                new GestorOutfits().validarYGuardarOutfit(outfit, null, null, null, List.of(abrigo)));
     }
 }
