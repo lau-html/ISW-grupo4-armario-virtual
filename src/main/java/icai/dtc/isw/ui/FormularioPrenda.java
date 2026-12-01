@@ -66,7 +66,7 @@ public class FormularioPrenda extends JFrame {
         tema.estilizarDesplegable(cbEstilo);
         tema.estilizarDesplegable(cbTemporada);
         chkAccesorio = new JCheckBox("Se puede usar como accesorio");
-        chkAccesorio.setBackground(Tema.CREMA);
+        tema.estilizarCasilla(chkAccesorio);
 
         JPanel campos = new JPanel(new GridLayout(9, 2, 10, 10));
         campos.setBackground(Tema.CREMA); // fondo campos crema

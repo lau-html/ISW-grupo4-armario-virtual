@@ -49,6 +49,7 @@ public class TarjetaPrenda extends JPanel {
         add(crearFoto(), BorderLayout.CENTER);
         add(crearTextos(), BorderLayout.SOUTH);
 
+
         addMouseListener(new MouseAdapter() {
             @Override
             public void mouseClicked(MouseEvent e) {
@@ -109,6 +110,10 @@ public class TarjetaPrenda extends JPanel {
         filaNombre.setOpaque(false);
         filaNombre.setAlignmentX(Component.LEFT_ALIGNMENT); // alineada a la izquierda como los otros textos
         filaNombre.add(lblNombre, BorderLayout.CENTER);
+        if (prenda.isEsFavorito()) {
+            filaNombre.add(dibujarCorazon(), BorderLayout.WEST);
+        }
+
         if (ventana != null && ventana.estaSinUsar(prenda)) { // si no esta en ningun outfit puntito rosa
             filaNombre.add(crearPuntoSinUsar(), BorderLayout.EAST);
         }
@@ -152,7 +157,17 @@ public class TarjetaPrenda extends JPanel {
             g2.setStroke(new BasicStroke(3)); // ajustes anchura borde 
             g2.drawRoundRect(1, 1, getWidth() - 3, getHeight() - 3, REDONDEO, REDONDEO); // borde rosa alrededor
         }
+
         g2.dispose();
+    }
+
+
+
+    private JLabel dibujarCorazon() {
+        JLabel lblCorazon = new JLabel("♥");
+        lblCorazon.setFont(new Font("SansSerif", Font.BOLD, 14));
+        lblCorazon.setForeground(Tema.ROSA);
+        return lblCorazon;
     }
 
     // Marca la tarjeta con borde en rosita si está seleccionada

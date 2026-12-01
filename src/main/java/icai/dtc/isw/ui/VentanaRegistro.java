@@ -33,7 +33,7 @@ public class VentanaRegistro extends JFrame {
         setResizable(false);
 
         // Panel principal
-        JPanel panel = new JPanel(new GridLayout(4, 2, 10, 15));
+        JPanel panel = new JPanel(new GridLayout(3, 2, 10, 15));
         panel.setBackground(Tema.CREMA); // fondo crema de la app
         panel.setBorder(BorderFactory.createEmptyBorder(25, 30, 25, 30));
 

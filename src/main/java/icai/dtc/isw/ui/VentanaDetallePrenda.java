@@ -2,7 +2,6 @@ package icai.dtc.isw.ui;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Cursor;
-import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.Graphics;
@@ -10,7 +9,7 @@ import java.awt.Graphics2D;
 import java.awt.GridLayout;
 import java.awt.Image;
 import java.awt.RenderingHints;
-import java.io.File;
+import java.net.URL;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -141,20 +140,30 @@ public class VentanaDetallePrenda extends JDialog {
         }
     }
 
+    // Foto de la prenda en grande ESCALADA, SIN QUE SE DEFORME (si no hay, pone no_pic.jpg)
     private void cargarImagenEnGrande(String ruta, JLabel etiquetaDestino) {
-        if (ruta != null && !ruta.isEmpty() && new File(ruta).exists()) {
-            ImageIcon iconoOriginal = new ImageIcon(ruta);
-            double escala = Math.min(340.0 / iconoOriginal.getIconWidth(), 280.0 / iconoOriginal.getIconHeight()); // cuanto encoger para que quepa en 340 de ancho y 280 de alto
-            int anchoNuevo = (int) (iconoOriginal.getIconWidth() * escala); // ancho nuevo con la proporcion
-            int altoNuevo = (int) (iconoOriginal.getIconHeight() * escala); // alto nuevo con la proporcion
-            Image imagenEscalada = iconoOriginal.getImage().getScaledInstance(anchoNuevo, altoNuevo, Image.SCALE_SMOOTH);
-            etiquetaDestino.setIcon(new ImageIcon(imagenEscalada));
-        } else {
-            etiquetaDestino.setText("Sin foto disponible");
-            etiquetaDestino.setFont(Tema.getInstancia().fuenteNormal);
-            etiquetaDestino.setForeground(Tema.GRIS_TEXTO); 
-            etiquetaDestino.setPreferredSize(new Dimension(260, 260));
-            etiquetaDestino.setBorder(BorderFactory.createLineBorder(Tema.GRIS_TEXTO));
+        etiquetaDestino.setText("Sin foto"); // por si no carga ninguna imagen
+        etiquetaDestino.setFont(Tema.getInstancia().fuenteNormal);
+        etiquetaDestino.setForeground(Tema.GRIS_TEXTO);
+
+        ImageIcon icono = null; // la imagen que se va a pintar
+        if (ruta != null && !ruta.isEmpty()) {
+            icono = new ImageIcon(ruta); // cargar la foto de la prenda
+        }
+        if (icono == null || icono.getIconWidth() <= 0) { // no hay foto o no se ha podido cargar
+            URL urlNoFoto = getClass().getResource("/no_pic.jpg"); // busca la foto por defecto en resources
+            if (urlNoFoto != null) { // si la foto existe la pone
+                icono = new ImageIcon(urlNoFoto);
+            }
+        }
+
+        if (icono != null && icono.getIconWidth() > 0) { // solo si hay una imagen valida (width > 0)
+            double escala = Math.min(340.0 / icono.getIconWidth(), 280.0 / icono.getIconHeight()); // cuanto hay que encoger
+            int anchoNuevo = (int) (icono.getIconWidth() * escala);
+            int altoNuevo = (int) (icono.getIconHeight() * escala);
+            Image imagen = icono.getImage().getScaledInstance(anchoNuevo, altoNuevo, Image.SCALE_SMOOTH);
+            etiquetaDestino.setText(""); // quito el texto de sin foto
+            etiquetaDestino.setIcon(new ImageIcon(imagen)); // pongo la nueva imagen
         }
     }
 

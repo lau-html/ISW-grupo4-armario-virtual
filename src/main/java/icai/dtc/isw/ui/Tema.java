@@ -178,7 +178,7 @@ public class Tema {
         JLabel leyenda = crearEtiqueta("Sin usar en outfits: la prenda no está en ningún outfit");
         leyenda.setForeground(GRIS_TEXTO); // gris suave, es una nota
         leyenda.setIconTextGap(8); // espacio entre el circulo y el texto 
-        leyenda.setBorder(BorderFactory.createEmptyBorder(0, 0, 0, 4)); // dejo un poco de margen para que no se corte la letra
+        leyenda.setBorder(BorderFactory.createEmptyBorder(0, 0, 0, 8)); // dejo un poco de margen para que no se corte la letra
         leyenda.setIcon(new Icon() { // icono dibujado a mano: un circulo rosa de 12 px
             @Override
             public int getIconWidth() {
