@@ -39,17 +39,13 @@ public class VentanaLogin extends JFrame {
         panel.setBackground(Tema.CREMA); // fondo crema de la app
         panel.setBorder(BorderFactory.createEmptyBorder(25, 30, 25, 30));
 
-        JLabel lblEmail = new JLabel("Correo electrónico:");
-        lblEmail.setFont(Tema.getInstancia().fuenteNegrita); // letra en negrita de tema
-        lblEmail.setForeground(Tema.BURDEOS); // texto burdeos
+        JLabel lblEmail = Tema.getInstancia().crearEtiquetaNegrita("Correo electrónico:"); // etiqueta en negrita de Tema
         txtEmail = new JTextField();
-        txtEmail.setFont(Tema.getInstancia().fuenteNormal); // letra normal de Tema
+        Tema.getInstancia().estilizarCampoTexto(txtEmail); // estilo de Tema
 
-        JLabel lblPassword = new JLabel("Contraseña:");
-        lblPassword.setFont(Tema.getInstancia().fuenteNegrita);
-        lblPassword.setForeground(Tema.BURDEOS);
+        JLabel lblPassword = Tema.getInstancia().crearEtiquetaNegrita("Contraseña:"); // etiqueta en negrita de Tema
         txtPassword = new JPasswordField();
-        txtPassword.setFont(Tema.getInstancia().fuenteNormal);
+        Tema.getInstancia().estilizarCampoTexto(txtPassword); // estilo de Tema
 
         btnLogin = Tema.getInstancia().crearBoton("Iniciar Sesión"); // boton burdeos de Tema
         btnIrRegistro = Tema.getInstancia().crearBoton("Crear Cuenta");
@@ -107,10 +103,7 @@ public class VentanaLogin extends JFrame {
         String password = new String(txtPassword.getPassword()).trim();
 
         if (email.isEmpty() || password.isEmpty()) {
-            JOptionPane.showMessageDialog(VentanaLogin.this,
-                    "Introduce correo y contraseña.",
-                    "Campos incompletos",
-                    JOptionPane.WARNING_MESSAGE);
+            Tema.getInstancia().mostrarAviso(VentanaLogin.this, "Introduce correo y contraseña.", "Campos incompletos", JOptionPane.WARNING_MESSAGE);
             return;
         }
 
@@ -120,10 +113,7 @@ public class VentanaLogin extends JFrame {
                 // Guardar usuario en sesión global para el aislamiento del armario
                 SesionUsuario.setUsuarioLogueado(usuario);
 
-                JOptionPane.showMessageDialog(VentanaLogin.this,
-                        "Bienvenido/a, " + usuario.getEmail(),
-                        "Sesión iniciada",
-                        JOptionPane.INFORMATION_MESSAGE);
+                Tema.getInstancia().mostrarAviso(VentanaLogin.this, "Bienvenido/a, " + usuario.getEmail(), "Sesión iniciada", JOptionPane.INFORMATION_MESSAGE); 
 
                 dispose(); // Cerrar ventana de login
 
@@ -132,15 +122,9 @@ public class VentanaLogin extends JFrame {
             }
         } catch (IllegalArgumentException ex) {
             // Con las credenciales erróneas se muestra un error
-            JOptionPane.showMessageDialog(VentanaLogin.this,
-                    ex.getMessage(),
-                    "Error de autenticación",
-                    JOptionPane.ERROR_MESSAGE);
+            Tema.getInstancia().mostrarAviso(VentanaLogin.this, ex.getMessage(), "Error de autenticación", JOptionPane.ERROR_MESSAGE);
         } catch (Exception ex) {
-            JOptionPane.showMessageDialog(VentanaLogin.this,
-                    "Error de conexión: " + ex.getMessage(),
-                    "Error",
-                    JOptionPane.ERROR_MESSAGE);
+            Tema.getInstancia().mostrarAviso(VentanaLogin.this, "Error de conexión: " + ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
         }
     }
 
