@@ -52,6 +52,10 @@ public class FormularioPrenda extends JFrame {
         txtDescripcion = new JTextField();
         txtColor = new JTextField();
         txtMarca = new JTextField();
+        Tema.getInstancia().estilizarCampoTexto(txtNombre); 
+        Tema.getInstancia().estilizarCampoTexto(txtDescripcion); 
+        Tema.getInstancia().estilizarCampoTexto(txtColor); 
+        Tema.getInstancia().estilizarCampoTexto(txtMarca); 
 
         cbTipo = new JComboBox<>(TipoPrenda.values());
         cbEstilo = new JComboBox<>(EstiloPrenda.values());
@@ -127,7 +131,7 @@ public class FormularioPrenda extends JFrame {
         String temporada = ((Temporada) cbTemporada.getSelectedItem()).getEtiqueta();
 
         if (nombre.isEmpty() || color.isEmpty()) {
-            JOptionPane.showMessageDialog(this, "El nombre y el color son obligatorios", "Error", JOptionPane.ERROR_MESSAGE);
+            Tema.getInstancia().mostrarAviso(this, "El nombre y el color son obligatorios", "Error", JOptionPane.ERROR_MESSAGE);
             return;
         }
 
@@ -138,7 +142,7 @@ public class FormularioPrenda extends JFrame {
             ventanaPrincipal.agregarPrenda(nuevaPrenda);
         }
 
-        JOptionPane.showMessageDialog(this, "¡Prenda añadida al armario!");
+        Tema.getInstancia().mostrarAviso(this, "¡Prenda añadida al armario!", "Nueva prenda", JOptionPane.INFORMATION_MESSAGE);
         dispose();
     }
 

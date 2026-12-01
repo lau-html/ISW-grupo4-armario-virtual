@@ -1,11 +1,19 @@
 package icai.dtc.isw.ui;
 
-import icai.dtc.isw.controler.GestorUsuarios;
-
-import javax.swing.*;
-import java.awt.*;
+import java.awt.GridLayout;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
+
+import javax.swing.BorderFactory;
+import javax.swing.JButton;
+import javax.swing.JFrame;
+import javax.swing.JLabel;
+import javax.swing.JOptionPane;
+import javax.swing.JPanel;
+import javax.swing.JPasswordField;
+import javax.swing.JTextField;
+
+import icai.dtc.isw.controler.GestorUsuarios;
 
 public class VentanaRegistro extends JFrame {
 
@@ -26,16 +34,19 @@ public class VentanaRegistro extends JFrame {
 
         // Panel principal
         JPanel panel = new JPanel(new GridLayout(4, 2, 10, 15));
+        panel.setBackground(Tema.CREMA); // fondo crema de la app
         panel.setBorder(BorderFactory.createEmptyBorder(25, 30, 25, 30));
 
-        JLabel lblEmail = new JLabel("Correo electrónico:");
+        JLabel lblEmail = Tema.getInstancia().crearEtiquetaNegrita("Correo electrónico:"); 
         txtEmail = new JTextField();
+        Tema.getInstancia().estilizarCampoTexto(txtEmail);
 
-        JLabel lblPassword = new JLabel("Contraseña:");
+        JLabel lblPassword = Tema.getInstancia().crearEtiquetaNegrita("Contraseña:");
         txtPassword = new JPasswordField();
+        Tema.getInstancia().estilizarCampoTexto(txtPassword);
 
-        btnRegistrar = new JButton("Registrarse");
-        btnVolverLogin = new JButton("Volver al Login");
+        btnRegistrar = Tema.getInstancia().crearBoton("Registrarse"); 
+        btnVolverLogin = Tema.getInstancia().crearBoton("Volver al Login"); 
 
         panel.add(lblEmail);
         panel.add(txtEmail);
@@ -55,34 +66,22 @@ public class VentanaRegistro extends JFrame {
                 String password = new String(txtPassword.getPassword()).trim();
 
                 if (email.isEmpty() || password.isEmpty()) {
-                    JOptionPane.showMessageDialog(VentanaRegistro.this,
-                            "Por favor, rellena todos los campos.",
-                            "Campos incompletos",
-                            JOptionPane.WARNING_MESSAGE);
+                    Tema.getInstancia().mostrarAviso(VentanaRegistro.this, "Por favor, rellena todos los campos.", "Campos incompletos", JOptionPane.WARNING_MESSAGE);
                     return;
                 }
 
                 try {
                     boolean registrado = gestorUsuarios.registrar(email, password);
                     if (registrado) {
-                        JOptionPane.showMessageDialog(VentanaRegistro.this,
-                                "¡Usuario registrado con éxito!",
-                                "Registro Completado",
-                                JOptionPane.INFORMATION_MESSAGE);
+                        Tema.getInstancia().mostrarAviso(VentanaRegistro.this, "¡Usuario registrado con éxito!", "Registro Completado", JOptionPane.INFORMATION_MESSAGE);
                         dispose();
                         new VentanaLogin().setVisible(true);
                     }
                 } catch (IllegalArgumentException ex) {
                     // Correo duplicado
-                    JOptionPane.showMessageDialog(VentanaRegistro.this,
-                            ex.getMessage(),
-                            "Error de Registro",
-                            JOptionPane.ERROR_MESSAGE);
+                    Tema.getInstancia().mostrarAviso(VentanaRegistro.this, ex.getMessage(), "Error de Registro", JOptionPane.ERROR_MESSAGE);
                 } catch (Exception ex) {
-                    JOptionPane.showMessageDialog(VentanaRegistro.this,
-                            "Error de conexión con la base de datos: " + ex.getMessage(),
-                            "Error",
-                            JOptionPane.ERROR_MESSAGE);
+                    Tema.getInstancia().mostrarAviso(VentanaRegistro.this, "Error de conexión con la base de datos: " + ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
                 }
             }
         });

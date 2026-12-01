@@ -31,9 +31,7 @@ public class SelectorFoto {
         File archivo = selector.getSelectedFile();
         // Segunda comprobación por si el usuario escribe a mano el nombre de otro tipo de archivo
         if (!esFormatoValido(archivo.getName())) {
-            JOptionPane.showMessageDialog(ventanaPadre,
-                    "Formato no válido. Solo se admiten fotos JPG, JPEG o PNG.",
-                    "Foto no válida", JOptionPane.WARNING_MESSAGE);
+            Tema.getInstancia().mostrarAviso(ventanaPadre, "Formato no válido. Solo se admiten fotos JPG, JPEG o PNG.", "Foto no válida", JOptionPane.WARNING_MESSAGE);
             return null;
         }
         return archivo.getAbsolutePath();

@@ -2,7 +2,7 @@ package icai.dtc.isw.ui;
 
 import java.awt.BasicStroke;
 import java.awt.BorderLayout;
-import java.awt.Color;
+import java.awt.Component;
 import java.awt.Cursor;
 import java.awt.Dimension;
 import java.awt.Font;
@@ -20,7 +20,6 @@ import javax.swing.ImageIcon;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.SwingConstants;
-import javax.swing.Box;
 
 import icai.dtc.isw.Prenda;
 
@@ -31,8 +30,6 @@ public class TarjetaPrenda extends JPanel {
     // tamaños maximos foto
     private static final int ANCHO_FOTO = 170; 
     private static final int ALTO_FOTO = 200;
-    private static final Color CREMA_CLARO = new Color(255, 251, 248);
- // fondo de la tarjeta, crema mas claro que el de la ventana para que de un efecto de semiopacidad
     private static final int REDONDEO = 24; // cuanto voy a redondear las esquinas (cuadricula con bordes redondeados para mayor limpieza)
 
     private final Prenda prenda; // la prenda que dibuja esta tarjeta
@@ -107,20 +104,40 @@ public class TarjetaPrenda extends JPanel {
         lblDatos.setFont(Tema.getInstancia().fuenteNormal);
         lblDatos.setForeground(Tema.GRIS_TEXTO);
 
-        panelTextos.add(lblNombre);
-        panelTextos.add(lblDatos);
-        // si la prenda no esta en ningun outfit, lo indico con una etiqueta
-        if (ventana != null && ventana.estaSinUsar(prenda)) {
-            JLabel lblSinUsar = new JLabel("Sin usar en outfits");
-            lblSinUsar.setFont(Tema.getInstancia().crearFuente(Font.BOLD, 11));
-            lblSinUsar.setForeground(Tema.CREMA);
-            lblSinUsar.setBackground(Tema.ROSA);
-            lblSinUsar.setOpaque(true);
-            lblSinUsar.setBorder(BorderFactory.createEmptyBorder(2, 8, 2, 8));
-            panelTextos.add(Box.createVerticalStrut(4)); // un poco de espacio encima
-            panelTextos.add(lblSinUsar);
+        // fila con el nombre a la izquierda y un punto rosa al lado si la prenda no se esta usando
+        JPanel filaNombre = new JPanel(new BorderLayout(6, 0));
+        filaNombre.setOpaque(false);
+        filaNombre.setAlignmentX(Component.LEFT_ALIGNMENT); // alineada a la izquierda como los otros textos
+        filaNombre.add(lblNombre, BorderLayout.CENTER);
+        if (ventana != null && ventana.estaSinUsar(prenda)) { // si no esta en ningun outfit puntito rosa
+            filaNombre.add(crearPuntoSinUsar(), BorderLayout.EAST);
         }
+        panelTextos.add(filaNombre);
+        panelTextos.add(lblDatos);
+
         return panelTextos;
+    }
+
+    // puntito rosa que avisa de que la prenda no esta en ningun outfit, con texto al pasar el raton
+    private JPanel crearPuntoSinUsar() {
+        JPanel punto = new JPanel() {
+            @Override
+            protected void paintComponent(Graphics g) {
+                Graphics2D g2 = (Graphics2D) g.create();
+                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON); // bordes suaves
+                g2.setColor(Tema.ROSA);
+                g2.fillOval(0, 0, getWidth() - 1, getHeight() - 1); // circulo del tamaño del panel
+                g2.dispose();
+            }
+        };
+        punto.setOpaque(false);
+        punto.setPreferredSize(new Dimension(12, 12)); // 12 px de diametro
+        punto.setToolTipText("Sin usar en outfits");
+
+        JPanel contenedor = new JPanel(new java.awt.GridBagLayout()); // centra el punto en vertical con el nombre
+        contenedor.setOpaque(false);
+        contenedor.add(punto);
+        return contenedor;
     }
 
     // Dibujo un fondo para la tarjeta en color crema, esquinas redondeadas
@@ -128,7 +145,7 @@ public class TarjetaPrenda extends JPanel {
     protected void paintComponent(Graphics g) {
         Graphics2D g2 = (Graphics2D) g.create(); // copia 
         g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON); // bordes suaves
-        g2.setColor(CREMA_CLARO);
+        g2.setColor(Tema.CREMA_CLARO);
         g2.fillRoundRect(0, 0, getWidth() - 1, getHeight() - 1, REDONDEO, REDONDEO); // cuadrado esquinas redondeadas
         if (seleccionada) {
             g2.setColor(Tema.ROSA); // si la tarjeta esta seleccionada

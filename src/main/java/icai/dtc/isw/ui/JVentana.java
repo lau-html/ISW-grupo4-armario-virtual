@@ -42,17 +42,17 @@ import javax.swing.UIManager;
 import javax.swing.plaf.basic.BasicTabbedPaneUI;
 
 import icai.dtc.isw.EstiloPrenda;
+import icai.dtc.isw.GeneradorAleatorio;
 import icai.dtc.isw.GestorCategoriasPers;
 import icai.dtc.isw.GestorOutfits;
 import icai.dtc.isw.GestorPrendas;
+import icai.dtc.isw.GestorUsoPrendas;
 import icai.dtc.isw.Outfit;
 import icai.dtc.isw.Prenda;
 import icai.dtc.isw.Temporada;
 import icai.dtc.isw.TipoPrenda;
 import icai.dtc.isw.VisualizarNumPrendas;
 import icai.dtc.isw.domain.Usuario;
-import icai.dtc.isw.GeneradorAleatorio;
-import icai.dtc.isw.GestorUsoPrendas;
 
 
 // VENTANA PRINCIPAL DE dressB: se abre después de iniciar sesión.
@@ -110,6 +110,15 @@ public class JVentana extends JFrame {
         setSize(700, 500);
         setLocationRelativeTo(null); // centrar en la pantalla
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+
+        // PONER ICONO DE DRESSB AL ABRIR LA APP (en vez de lo default de java)
+        Image icono = new ImageIcon(getClass().getResource("/icono_dressB.jpg")).getImage(); 
+        setIconImage(icono); // icono de la ventana
+        try {
+            java.awt.Taskbar.getTaskbar().setIconImage(icono); // icono del dock como el icono q hemos puesto
+        } catch (Exception e) {
+            // si hay una excepcion lo dejamos default
+        }
         setLayout(new BorderLayout());
         getContentPane().setBackground(CREMA);
 
@@ -199,8 +208,7 @@ public class JVentana extends JFrame {
         textoLogo.add(lblDress);
         textoLogo.add(lblB);
 
-        JLabel lblLema = new JLabel("Tu armario, a tu manera.");
-        lblLema.setForeground(BURDEOS);
+        JLabel lblLema = Tema.getInstancia().crearEtiqueta("Tu armario, a tu manera.");
         lblLema.setBorder(BorderFactory.createEmptyBorder(0, 28, 0, 0)); // lo alineo con el logo
 
         JPanel panelLogo = new JPanel();
@@ -219,8 +227,7 @@ public class JVentana extends JFrame {
         panelLogo.add(filaLogo);
         panelLogo.add(lblLema);
 
-        JLabel lblSaludo = new JLabel("Hola, " + obtenerEmailUsuario());
-        lblSaludo.setForeground(BURDEOS);
+        JLabel lblSaludo = Tema.getInstancia().crearEtiqueta("Hola, " + obtenerEmailUsuario());
 
         cabecera.add(panelLogo, BorderLayout.WEST);
         cabecera.add(lblSaludo, BorderLayout.EAST);
@@ -235,10 +242,10 @@ public class JVentana extends JFrame {
 
         JPanel panel = new JPanel(new BorderLayout());
         panel.setBackground(CREMA);
-        panel.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
+        panel.setBorder(BorderFactory.createEmptyBorder(10, 20, 10, 10)); // 20 a la izquierda para alinear con la pestaña "Mi armario"
 
         // Barra superior con el botón para añadir prendas (abre el formulario de Añadir Prenda)
-        JPanel barra = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        JPanel barra = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 6)); // misma separación que la fila de filtros
         barra.setBackground(CREMA);
         JButton btnAnadir = crearBoton("+ Añadir prenda");
         btnAnadir.addActionListener(e -> {
@@ -270,6 +277,8 @@ public class JVentana extends JFrame {
         JPopupMenu menuOrden = new JPopupMenu(); // se abre al pulsar el boton
         JMenuItem opcionRecientes = new JMenuItem("Más recientes");
         JMenuItem opcionAntiguas = new JMenuItem("Más antiguas");
+        Tema.getInstancia().estilizarOpcionMenu(opcionRecientes);
+        Tema.getInstancia().estilizarOpcionMenu(opcionAntiguas);
         opcionRecientes.addActionListener(e -> cambiarOrden("Más recientes"));
         opcionAntiguas.addActionListener(e -> cambiarOrden("Más antiguas"));
         menuOrden.add(opcionRecientes);
@@ -288,6 +297,11 @@ public class JVentana extends JFrame {
         panelPrendas = new JPanel(new BorderLayout());
         panelPrendas.setBackground(CREMA);
         panel.add(panelPrendas, BorderLayout.CENTER);
+
+        JPanel pie = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 6));
+        pie.setBackground(CREMA);
+        pie.add(Tema.getInstancia().crearLeyendaSinUsar());
+        panel.add(pie, BorderLayout.SOUTH);
 
         // SPRINT 2: se muestran las prendas guardadas del usuario (si no tiene, sale el mensaje de armario vacío)
         mostrarPrendas(todasLasPrendas);
@@ -494,9 +508,7 @@ public class JVentana extends JFrame {
                         if (gestor.cambiarFavorito(outfitSeleccionado)) {
                             mostrarOutfits(); // si estoy viendo solo favoritos y lo desmarco, desaparece de la lista
                         } else {
-                            JOptionPane.showMessageDialog(JVentana.this,
-                                    "No se ha podido guardar el favorito en la base de datos.",
-                                    "Error", JOptionPane.ERROR_MESSAGE);
+                            Tema.getInstancia().mostrarAviso(JVentana.this, "No se ha podido guardar el favorito en la base de datos.", "Error", JOptionPane.ERROR_MESSAGE);
                         }
                         return;
                     }
@@ -697,7 +709,7 @@ public class JVentana extends JFrame {
 
         JPanel cuadricula = new JPanel(new GridLayout(0, 4, 12, 12)); // 4 columnas por defecto, filas en funcion de prendas
             cuadricula.setBackground(CREMA);
-            cuadricula.setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12)); // borde alrededor 
+            cuadricula.setBorder(BorderFactory.createEmptyBorder(12, 8, 12, 8)); // borde alrededor, 8 a los lados para alinear con los botones
             for (Prenda prenda : prendas) { // por cada prenda voy a crear una tarjeta con su foto
                 TarjetaPrenda tarjeta = new TarjetaPrenda(prenda, this); // una tarjeta por prenda del bucle
                 tarjetasActuales.add(tarjeta); // guardo la tarjeta para poder verla, ver info...hacer mas cosas con ella
@@ -725,9 +737,7 @@ public class JVentana extends JFrame {
     // (así cada prenda tiene su id y fecha reales de la BD).
     public void agregarPrenda(Prenda nuevaPrenda) {
         if (!gestorPrendas.guardarPrenda(nuevaPrenda)) {
-            JOptionPane.showMessageDialog(this,
-                    "No se ha podido guardar la prenda en la base de datos.",
-                    "Error", JOptionPane.ERROR_MESSAGE);
+            Tema.getInstancia().mostrarAviso(this, "No se ha podido guardar la prenda en la base de datos.", "Error", JOptionPane.ERROR_MESSAGE);
             return;
         }
         recargarPrendasDesdeBD();
@@ -755,7 +765,7 @@ public class JVentana extends JFrame {
     // Devuelve la prenda seleccionada, o null (con un aviso) si no hay ninguna
     private Prenda obtenerPrendaSeleccionada() {
         if (prendaSeleccionada == null) { // nadie ha hecho click en ninguna prenda
-            JOptionPane.showMessageDialog(this, "Selecciona primero una prenda de tu armario.");
+            Tema.getInstancia().mostrarAviso(this, "Selecciona primero una prenda de tu armario.", "Aviso", JOptionPane.INFORMATION_MESSAGE);
             return null;
         }
         return prendaSeleccionada;
@@ -767,15 +777,10 @@ public class JVentana extends JFrame {
         if (prenda == null) {
             return;
         }
-        int respuesta = JOptionPane.showConfirmDialog(this,
-                "¿Seguro que quieres eliminar \"" + prenda.getNombre() + "\"?",
-                "Confirmar eliminación", JOptionPane.YES_NO_OPTION);
-        if (respuesta == JOptionPane.YES_OPTION) {
+        if (Tema.getInstancia().confirmar(this, "¿Seguro que quieres eliminar \"" + prenda.getNombre() + "\"?", "Confirmar eliminación")) {
             // SPRINT 2: se borra también de la base de datos
             if (!gestorPrendas.eliminarPrendaGuardada(todasLasPrendas, prenda.getId())) {
-                JOptionPane.showMessageDialog(this,
-                        "No se ha podido eliminar la prenda de la base de datos.",
-                        "Error", JOptionPane.ERROR_MESSAGE);
+                Tema.getInstancia().mostrarAviso(this, "No se ha podido eliminar la prenda de la base de datos.", "Error", JOptionPane.ERROR_MESSAGE);
                 return;
             }
             mostrarPrendas(todasLasPrendas); // refrescar la lista
@@ -796,19 +801,28 @@ public class JVentana extends JFrame {
         JTextField txtNombre = new JTextField(prenda.getNombre());
         JTextField txtDescripcion = new JTextField(prenda.getDescripcion());
         JComboBox<TipoPrenda> cbTipo = new JComboBox<>(TipoPrenda.values());
+        Tema.getInstancia().estilizarDesplegable(cbTipo); 
         cbTipo.setSelectedItem(prenda.getTipoPrenda());
         JComboBox<EstiloPrenda> cbEstilo = new JComboBox<>(EstiloPrenda.values());
+        Tema.getInstancia().estilizarDesplegable(cbEstilo);
         cbEstilo.setSelectedItem(prenda.getEstiloPrenda());
         JTextField txtColor = new JTextField(prenda.getColor());
         JTextField txtMarca = new JTextField(prenda.getMarca());
+
+        Tema.getInstancia().estilizarCampoTexto(txtNombre);
+        Tema.getInstancia().estilizarCampoTexto(txtDescripcion);
+        Tema.getInstancia().estilizarCampoTexto(txtColor);
+        Tema.getInstancia().estilizarCampoTexto(txtMarca);
+
         JComboBox<Temporada> cbTemporada = new JComboBox<>(Temporada.values());
+        Tema.getInstancia().estilizarDesplegable(cbTemporada);
         cbTemporada.setSelectedItem(prenda.getTemporadaPrenda());
         SelectorCategorias selectorCategorias = new SelectorCategorias(
                 getCategoriasPersonalizadas(), prenda.getCategoriasPersonalizadas());
         // Foto: se guarda en un array para poder cambiarla desde el botón
         String[] rutaFoto = {prenda.getRutaFoto()};
-        JLabel lblFoto = new JLabel(SelectorFoto.nombreArchivo(rutaFoto[0]));
-        JButton btnFoto = new JButton("Cambiar foto...");
+        JLabel lblFoto = Tema.getInstancia().crearEtiqueta(SelectorFoto.nombreArchivo(rutaFoto[0])); 
+        JButton btnFoto = crearBoton("Cambiar foto..."); 
         btnFoto.addActionListener(e -> {
             String ruta = SelectorFoto.elegirFoto(this);
             if (ruta != null) {
@@ -817,33 +831,36 @@ public class JVentana extends JFrame {
             }
         });
         JPanel panelFoto = new JPanel(new BorderLayout(5, 0));
+        panelFoto.setBackground(CREMA);
         panelFoto.add(btnFoto, BorderLayout.WEST);
         panelFoto.add(lblFoto, BorderLayout.CENTER);
 
+        Tema tema = Tema.getInstancia(); // llamo la instancia de tema
         JPanel campos = new JPanel(new GridLayout(8, 2, 8, 8));
-        campos.add(new JLabel("Nombre:"));      campos.add(txtNombre);
-        campos.add(new JLabel("Descripción:")); campos.add(txtDescripcion);
-        campos.add(new JLabel("Tipo:"));        campos.add(cbTipo);
-        campos.add(new JLabel("Estilo:"));      campos.add(cbEstilo);
-        campos.add(new JLabel("Color:"));       campos.add(txtColor);
-        campos.add(new JLabel("Marca:"));       campos.add(txtMarca);
-        campos.add(new JLabel("Temporada:"));   campos.add(cbTemporada);
-        campos.add(new JLabel("Foto:"));        campos.add(panelFoto);
+        campos.setBackground(CREMA); 
+        campos.add(tema.crearEtiquetaNegrita("Nombre:"));      campos.add(txtNombre);
+        campos.add(tema.crearEtiquetaNegrita("Descripción:")); campos.add(txtDescripcion);
+        campos.add(tema.crearEtiquetaNegrita("Tipo:"));        campos.add(cbTipo);
+        campos.add(tema.crearEtiquetaNegrita("Estilo:"));      campos.add(cbEstilo);
+        campos.add(tema.crearEtiquetaNegrita("Color:"));       campos.add(txtColor);
+        campos.add(tema.crearEtiquetaNegrita("Marca:"));       campos.add(txtMarca);
+        campos.add(tema.crearEtiquetaNegrita("Temporada:"));   campos.add(cbTemporada);
+        campos.add(tema.crearEtiquetaNegrita("Foto:"));        campos.add(panelFoto);
 
         JPanel panelCategorias = new JPanel(new BorderLayout(8, 0));
-        panelCategorias.add(new JLabel("Categorías:"), BorderLayout.WEST);
+        panelCategorias.setBackground(CREMA); // fondo crema
+        panelCategorias.add(tema.crearEtiquetaNegrita("Categorías:"), BorderLayout.WEST);
         panelCategorias.add(selectorCategorias, BorderLayout.CENTER);
 
         JPanel formulario = new JPanel(new BorderLayout(0, 8));
+        formulario.setBackground(CREMA); 
+        formulario.setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12)); // margen crema alrededor porque quedaba mal si no
         formulario.add(campos, BorderLayout.CENTER);
         formulario.add(panelCategorias, BorderLayout.SOUTH);
 
-        int respuesta = JOptionPane.showConfirmDialog(this, formulario,
-                "Editar prenda", JOptionPane.OK_CANCEL_OPTION);
-        if (respuesta == JOptionPane.OK_OPTION) {
+        if (tema.mostrarFormulario(this, formulario, "Editar prenda")) {
             if (txtNombre.getText().trim().isEmpty() || txtColor.getText().trim().isEmpty()) {
-                JOptionPane.showMessageDialog(this, "El nombre y el color son obligatorios",
-                        "Error", JOptionPane.ERROR_MESSAGE);
+                Tema.getInstancia().mostrarAviso(this, "El nombre y el color son obligatorios", "Error", JOptionPane.ERROR_MESSAGE);
                 return;
             }
             Prenda cambios = new Prenda();
@@ -858,9 +875,7 @@ public class JVentana extends JFrame {
             // SPRINT 2: el cambio se guarda también en la base de datos
             boolean editada = gestorPrendas.editarPrendaGuardada(todasLasPrendas, cambios);
             if (!editada) {
-                JOptionPane.showMessageDialog(this,
-                        "No se ha podido guardar el cambio en la base de datos.",
-                        "Error", JOptionPane.ERROR_MESSAGE);
+                Tema.getInstancia().mostrarAviso(this, "No se ha podido guardar el cambio en la base de datos.", "Error", JOptionPane.ERROR_MESSAGE);
                 return;
             }
             prenda.setRutaFoto(rutaFoto[0]);
@@ -885,7 +900,7 @@ public class JVentana extends JFrame {
         lblTitulo.setFont(Tema.getInstancia().crearFuente(Font.BOLD, 20));;
         lblTitulo.setForeground(BURDEOS);
 
-        JLabel lblEmail = new JLabel("Correo: " + obtenerEmailUsuario());
+        JLabel lblEmail = Tema.getInstancia().crearEtiqueta("Correo: " + obtenerEmailUsuario());
 
         JButton btnCerrarSesion = crearBoton("Cerrar sesión");
         btnCerrarSesion.addActionListener(e -> {

@@ -54,7 +54,7 @@ public class VentanaDetallePrenda extends JDialog {
 
         // Configuración básica de la ventana con el nombre unificado dressB
         setTitle("dressB - Detalle de Prenda");
-        setSize(420, 550);
+        setSize(420, 700);
         setLocationRelativeTo(null);
         setModal(true);
         setLayout(new BorderLayout(15, 15));
@@ -132,11 +132,11 @@ public class VentanaDetallePrenda extends JDialog {
     private void actualizarAspectoCorazon() {
         if (prenda.isEsFavorito()) {
             btnFavorito.setText("♥");
-            btnFavorito.setForeground(Color.RED);
+            btnFavorito.setForeground(Tema.ROSA);
             btnFavorito.setToolTipText("Quitar de Favoritos");
         } else {
             btnFavorito.setText("♡");
-            btnFavorito.setForeground(Color.GRAY);
+            btnFavorito.setForeground(Tema.GRIS_TEXTO);
             btnFavorito.setToolTipText("Añadir a Favoritos");
         }
     }
@@ -144,12 +144,17 @@ public class VentanaDetallePrenda extends JDialog {
     private void cargarImagenEnGrande(String ruta, JLabel etiquetaDestino) {
         if (ruta != null && !ruta.isEmpty() && new File(ruta).exists()) {
             ImageIcon iconoOriginal = new ImageIcon(ruta);
-            Image imagenEscalada = iconoOriginal.getImage().getScaledInstance(260, 260, Image.SCALE_SMOOTH);
+            double escala = Math.min(340.0 / iconoOriginal.getIconWidth(), 280.0 / iconoOriginal.getIconHeight()); // cuanto encoger para que quepa en 340 de ancho y 280 de alto
+            int anchoNuevo = (int) (iconoOriginal.getIconWidth() * escala); // ancho nuevo con la proporcion
+            int altoNuevo = (int) (iconoOriginal.getIconHeight() * escala); // alto nuevo con la proporcion
+            Image imagenEscalada = iconoOriginal.getImage().getScaledInstance(anchoNuevo, altoNuevo, Image.SCALE_SMOOTH);
             etiquetaDestino.setIcon(new ImageIcon(imagenEscalada));
         } else {
-            etiquetaDestino.setText("[ Sin foto disponible ]");
+            etiquetaDestino.setText("Sin foto disponible");
+            etiquetaDestino.setFont(Tema.getInstancia().fuenteNormal);
+            etiquetaDestino.setForeground(Tema.GRIS_TEXTO); 
             etiquetaDestino.setPreferredSize(new Dimension(260, 260));
-            etiquetaDestino.setBorder(BorderFactory.createLineBorder(Color.LIGHT_GRAY));
+            etiquetaDestino.setBorder(BorderFactory.createLineBorder(Tema.GRIS_TEXTO));
         }
     }
 
@@ -170,7 +175,7 @@ public class VentanaDetallePrenda extends JDialog {
                 g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 
                 // Mismo tono BURDEOS (87, 6, 45) con canal alfa a 210 (sobre 255) para darle transparencia
-                g2.setColor(new Color(87, 6, 45, 210));
+                g2.setColor(new Color(Tema.BURDEOS.getRed(), Tema.BURDEOS.getGreen(), Tema.BURDEOS.getBlue(), 210)); // burdeos de Tema con transparencia
                 // Dibuja el rectángulo con un radio de curvatura de 25px en las esquinas
                 g2.fillRoundRect(0, 0, getWidth(), getHeight(), 25, 25);
                 g2.dispose();
@@ -181,7 +186,7 @@ public class VentanaDetallePrenda extends JDialog {
         panelRedondeado.setBorder(BorderFactory.createEmptyBorder(12, 24, 12, 24));
 
         JLabel lblMensaje = new JLabel(mensaje, SwingConstants.CENTER);
-        lblMensaje.setForeground(new Color(251, 246, 241)); // Color CREMA para el texto
+        lblMensaje.setForeground(Tema.CREMA);
         lblMensaje.setFont(Tema.getInstancia().fuenteNegrita); // letra de Tema
 
         panelRedondeado.add(lblMensaje, BorderLayout.CENTER);
@@ -201,6 +206,7 @@ public class VentanaDetallePrenda extends JDialog {
     // rellena el menu con una opcion por cada categoria del gestor que comparten, las que ya tiene la prenda salen marcadas
     private void rellenarMenuCategorias() {
         menuCategorias.removeAll();
+        menuCategorias.setBackground(Tema.CREMA);
         List<String> asignadas = prenda.getCategoriasPersonalizadas(); // puede ser null si la prenda aun no tiene lista
         for (String nombre : gestorPers.getCategorias()) {
             if ("FAVORITOS".equals(nombre)) {
@@ -214,12 +220,14 @@ public class VentanaDetallePrenda extends JDialog {
                 textoOpcion = nombre;
             }
             JMenuItem opcion = new JMenuItem(textoOpcion);
+            Tema.getInstancia().estilizarOpcionMenu(opcion);
 
             opcion.addActionListener(e -> alternarCategoria(nombre));
             menuCategorias.add(opcion);
         }
         menuCategorias.addSeparator();
         JMenuItem nueva = new JMenuItem("Nueva categoría..."); // crea el nombre en el gestor para que luego se pueda asignar
+        Tema.getInstancia().estilizarOpcionMenu(nueva); // estilo de Tema
         nueva.addActionListener(e -> crearCategoria()); // abre un dialogo para pedir el nombre y lo crea en el gestor, si ya existe, aviso de duplicado
         menuCategorias.add(nueva);
     }
@@ -238,17 +246,14 @@ public class VentanaDetallePrenda extends JDialog {
 
     // pide el nombre y lo crea en el gestor, si esta repetido, el aviso de repeticion lo muestra la ventana (no el gestor donde estaba antes)
     private void crearCategoria() {
-        String nombre = JOptionPane.showInputDialog(this, "Nombre de la nueva categoría:");
+        String nombre = Tema.getInstancia().pedirTexto(this, "Nombre de la nueva categoría:", "Nueva categoría");
         if (nombre == null) {
             return; // cancela
         }
         if (gestorPers.anadirCategoria(nombre)) {
             alCambiarCategorias.run(); // para que aparezca en los filtros aunque aun no tenga prendas
         } else if (!nombre.trim().isEmpty()) {
-            JOptionPane.showMessageDialog(this,
-                "La categoría '" + nombre.trim() + "' ya existe.",
-                "Advertencia de Duplicado",
-                JOptionPane.WARNING_MESSAGE);
+            Tema.getInstancia().mostrarAviso(this, "La categoría '" + nombre.trim() + "' ya existe.", "Categoría duplicada", JOptionPane.WARNING_MESSAGE);
         }
     }
 

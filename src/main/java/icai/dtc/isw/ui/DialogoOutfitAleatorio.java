@@ -1,6 +1,7 @@
 package icai.dtc.isw.ui;
 
 import java.awt.BorderLayout;
+import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Image;
 import java.awt.Window;
@@ -103,12 +104,18 @@ public class DialogoOutfitAleatorio extends JDialog {
     private JPanel crearFila(Prenda p) {
         JPanel fila = new JPanel(new FlowLayout(FlowLayout.LEFT, 20, 6));
         fila.setBackground(Tema.CREMA);
-        JLabel foto = new JLabel();
+        JLabel foto = new JLabel("", SwingConstants.CENTER);
+        foto.setPreferredSize(new Dimension(70, 70)); // hueco fijo para alinear texto
         if (p.getRutaFoto() != null && new File(p.getRutaFoto()).exists()) {
-            Image img = new ImageIcon(p.getRutaFoto()).getImage().getScaledInstance(70, 70, Image.SCALE_SMOOTH);
+            ImageIcon original = new ImageIcon(p.getRutaFoto()); // la foto otiginal
+            double escala = Math.min(70.0 / original.getIconWidth(), 70.0 / original.getIconHeight()); // calculo cuanto encoger para que quepa en 70x70 (espacio que se le puso originalmente)
+            int anchoNuevo = (int) (original.getIconWidth() * escala); // ancho con esa proporcion
+            int altoNuevo = (int) (original.getIconHeight() * escala); // alto con esa proporcion
+            Image img = original.getImage().getScaledInstance(anchoNuevo, altoNuevo, Image.SCALE_SMOOTH); //redimensiono
             foto.setIcon(new ImageIcon(img));
         } else {
-            foto.setText("[ sin foto ]");
+            foto.setText("Sin foto");
+            foto.setFont(Tema.getInstancia().fuenteNormal); 
             foto.setForeground(Tema.GRIS_TEXTO);
         }
         fila.add(foto);
@@ -125,10 +132,10 @@ public class DialogoOutfitAleatorio extends JDialog {
             return;
         }
         if (!SesionUsuario.haySesion()) {
-            JOptionPane.showMessageDialog(this, "Debes iniciar sesión para guardar outfits.");
+            Tema.getInstancia().mostrarAviso(this, "Debes iniciar sesión para guardar outfits.", "Guardar outfit", JOptionPane.INFORMATION_MESSAGE);
             return;
         }
-        String nombre = JOptionPane.showInputDialog(this, "Nombre del outfit:", "Guardar outfit", JOptionPane.QUESTION_MESSAGE);
+        String nombre = Tema.getInstancia().pedirTexto(this, "Nombre del outfit:", "Guardar outfit"); // caja de texto con estilo de Tema
         if (nombre == null || nombre.trim().isEmpty()) {
             return; // ha cancelado o no ha puesto nombre
         }
@@ -153,15 +160,15 @@ public class DialogoOutfitAleatorio extends JDialog {
         Outfit outfit = new Outfit(nombre.trim(), new ArrayList<>(), SesionUsuario.getUsuarioActual().getId(), false);
         try {
             if (new GestorOutfits().validarYGuardarOutfit(outfit, superior, inferior, calzado, accesorios)) {
-                JOptionPane.showMessageDialog(this, "¡Outfit guardado con éxito!");
+                Tema.getInstancia().mostrarAviso(this, "¡Outfit guardado con éxito!", "Guardar outfit", JOptionPane.INFORMATION_MESSAGE);
                 if (alGuardar != null) {
                     alGuardar.run();
                 }
             } else {
-                JOptionPane.showMessageDialog(this, "No se ha podido guardar el outfit.", "Error", JOptionPane.ERROR_MESSAGE);
+                Tema.getInstancia().mostrarAviso(this, "No se ha podido guardar el outfit.", "Error", JOptionPane.ERROR_MESSAGE);
             }
         } catch (IllegalArgumentException ex) {
-            JOptionPane.showMessageDialog(this, ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
+            Tema.getInstancia().mostrarAviso(this, ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
         }
     }
 }
