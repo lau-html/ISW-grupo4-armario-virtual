@@ -24,10 +24,10 @@ import javax.swing.BoxLayout;
 import javax.swing.DefaultListCellRenderer;
 import javax.swing.DefaultListModel;
 import javax.swing.ImageIcon;
-import javax.swing.JDialog;
 import javax.swing.JButton;
 import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
+import javax.swing.JDialog;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JList;
@@ -114,7 +114,7 @@ public class JVentana extends JFrame {
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
 
         // PONER ICONO DE DRESSB AL ABRIR LA APP (en vez de lo default de java)
-        Image icono = new ImageIcon(getClass().getResource("/icono_dressB.jpg")).getImage(); 
+        Image icono = new ImageIcon(getClass().getResource("/icono_dressB.png")).getImage();
         setIconImage(icono); // icono de la ventana
         try {
             java.awt.Taskbar.getTaskbar().setIconImage(icono); // icono del dock como el icono q hemos puesto
@@ -395,10 +395,18 @@ public class JVentana extends JFrame {
         JLabel lbl = new JLabel(prenda.getNombre(), SwingConstants.CENTER);
         lbl.setHorizontalTextPosition(SwingConstants.CENTER);
         lbl.setVerticalTextPosition(SwingConstants.BOTTOM);
+        lbl.setFont(Tema.getInstancia().fuenteNormal);
+        lbl.setForeground(BURDEOS);
         if (prenda.getRutaFoto() != null && !prenda.getRutaFoto().isEmpty()) {
             try {
-                Image img = new ImageIcon(prenda.getRutaFoto()).getImage().getScaledInstance(150, 150, Image.SCALE_SMOOTH);
-                lbl.setIcon(new ImageIcon(img));
+                ImageIcon original = new ImageIcon(prenda.getRutaFoto());
+                if (original.getIconWidth() > 0) {
+                    double escala = Math.min(150.0 / original.getIconWidth(), 150.0 / original.getIconHeight());
+                    int anchoNuevo = (int) (original.getIconWidth() * escala);
+                    int altoNuevo = (int) (original.getIconHeight() * escala);
+                    Image img = original.getImage().getScaledInstance(anchoNuevo, altoNuevo, Image.SCALE_SMOOTH);
+                    lbl.setIcon(new ImageIcon(img));
+                }
             } catch (Exception ignored) {
             }
         }
@@ -445,16 +453,22 @@ public class JVentana extends JFrame {
         JPanel gridCampos = new JPanel(new GridLayout(5, 2, 10, 10));
         gridCampos.setBackground(CREMA);
 
-        gridCampos.add(new JLabel("Nombre del Look:"));
+        Tema.getInstancia().estilizarCampoTexto(txtNombreOutfit);
+        Tema.getInstancia().estilizarDesplegable(cbArriba);
+        Tema.getInstancia().estilizarDesplegable(cbAbajo);
+        Tema.getInstancia().estilizarDesplegable(cbCalzado);
+        Tema.getInstancia().estilizarDesplegable(cbSelectorAccesorios);
+
+        gridCampos.add(Tema.getInstancia().crearEtiquetaNegrita("Nombre del Look:"));
         gridCampos.add(txtNombreOutfit);
 
-        gridCampos.add(new JLabel("Prenda Superior (opcional):"));
+        gridCampos.add(Tema.getInstancia().crearEtiquetaNegrita("Prenda Superior (opcional):"));
         gridCampos.add(cbArriba);
 
-        gridCampos.add(new JLabel("Prenda Inferior (opcional):"));
+        gridCampos.add(Tema.getInstancia().crearEtiquetaNegrita("Prenda Inferior (opcional):"));
         gridCampos.add(cbAbajo);
 
-        gridCampos.add(new JLabel("Calzado (opcional):"));
+        gridCampos.add(Tema.getInstancia().crearEtiquetaNegrita("Calzado (opcional):"));
         gridCampos.add(cbCalzado);
 
         // Selector + botón para ir añadiendo varios accesorios
@@ -471,7 +485,7 @@ public class JVentana extends JFrame {
         panelAddAcc.add(cbSelectorAccesorios, BorderLayout.CENTER);
         panelAddAcc.add(btnAddAcc, BorderLayout.EAST);
 
-        gridCampos.add(new JLabel("Añadir Accesorios:"));
+        gridCampos.add(Tema.getInstancia().crearEtiquetaNegrita("Añadir Accesorios:"));
         gridCampos.add(panelAddAcc);
 
         panelFormulario.add(gridCampos);
@@ -491,12 +505,16 @@ public class JVentana extends JFrame {
             }
         });
         JScrollPane scrollAcc = new JScrollPane(listaAccesoriosSeleccionados);
-        scrollAcc.setBorder(BorderFactory.createTitledBorder("Accesorios seleccionados (doble clic para quitar)"));
+        scrollAcc.setBorder(BorderFactory.createTitledBorder(
+                BorderFactory.createLineBorder(ROSA), "Accesorios seleccionados (doble clic para quitar)",
+                javax.swing.border.TitledBorder.LEFT, javax.swing.border.TitledBorder.TOP,
+                Tema.getInstancia().crearFuente(Font.BOLD, 14), BURDEOS));
+        listaAccesoriosSeleccionados.setBackground(CREMA);
+        scrollAcc.getViewport().setBackground(CREMA);
         panelFormulario.add(scrollAcc);
 
         panelFormulario.add(Box.createVerticalStrut(8));
-        chkFavorito.setBackground(CREMA);
-        chkFavorito.setForeground(BURDEOS);
+        Tema.getInstancia().estilizarCasilla(chkFavorito);
         panelFormulario.add(chkFavorito);
 
         actualizarDesplegables();
@@ -542,10 +560,8 @@ public class JVentana extends JFrame {
 
                     // Borrar si pulsa la papelera
                     if (e.getX() > listaOutfits.getWidth() - 40) {
-                        int confirmar = JOptionPane.showConfirmDialog(JVentana.this,
-                                "¿Borrar el look '" + outfitSeleccionado.getNombre() + "'?",
-                                "Confirmar borrado", JOptionPane.YES_NO_OPTION);
-                        if (confirmar == JOptionPane.YES_OPTION) {
+                        if (Tema.getInstancia().confirmar(JVentana.this,
+                                "¿Borrar el look '" + outfitSeleccionado.getNombre() + "'?", "Confirmar borrado")) {
                             GestorOutfits gestor = new GestorOutfits();
                             if (gestor.eliminarOutfit(outfitSeleccionado.getId())) {
                                 modeloOutfits.remove(index);
@@ -615,13 +631,15 @@ public class JVentana extends JFrame {
         btnGuardarOutfit.addActionListener(e -> {
             Usuario usuario = SesionUsuario.getUsuarioLogueado();
             if (usuario == null) {
-                JOptionPane.showMessageDialog(this, "Debes iniciar sesión para guardar outfits.");
+                Tema.getInstancia().mostrarAviso(this, "Debes iniciar sesión para guardar outfits.",
+                        "Aviso", JOptionPane.INFORMATION_MESSAGE);
                 return;
             }
 
             String nombre = txtNombreOutfit.getText().trim();
             if (nombre.isEmpty()) {
-                JOptionPane.showMessageDialog(this, "Por favor, escribe un nombre para el look.", "Aviso", JOptionPane.WARNING_MESSAGE);
+                Tema.getInstancia().mostrarAviso(this, "Por favor, escribe un nombre para el look.",
+                        "Aviso", JOptionPane.WARNING_MESSAGE);
                 return;
             }
 
@@ -644,15 +662,20 @@ public class JVentana extends JFrame {
                 GestorOutfits gestor = new GestorOutfits();
                 System.out.println("DEBUG OUTFIT -> Arriba: " + arriba + " | Abajo: " + abajo + " | Calzado: " + calzado + " | Acc: " + accesorios.size());
                 if (gestor.validarYGuardarOutfit(outfitAGuardar, arriba, abajo, calzado, accesorios)) {
-                    JOptionPane.showMessageDialog(this, outfitEnEdicion == null ? "¡Outfit creado con éxito!" : "¡Outfit actualizado con éxito!");
+                    Tema.getInstancia().mostrarAviso(this,
+                            outfitEnEdicion == null ? "¡Outfit creado con éxito!" : "¡Outfit actualizado con éxito!",
+                            "Outfit", JOptionPane.INFORMATION_MESSAGE);
                     limpiarFormularioOutfit();
                     recargarOutfitsDesdeBD();
                 } else {
-                    JOptionPane.showMessageDialog(this, "Selecciona al menos una prenda para guardar el outfit.", "Outfit vacío", JOptionPane.WARNING_MESSAGE);
+                    Tema.getInstancia().mostrarAviso(this,
+                            "Selecciona al menos una prenda para guardar el outfit.",
+                            "Outfit vacío", JOptionPane.WARNING_MESSAGE);
                 }
             } catch (IllegalArgumentException ex) {
                 // Muestra el error de validación de categoría (ej. falda en accesorio)
-                JOptionPane.showMessageDialog(this, ex.getMessage(), "Categoría incorrecta", JOptionPane.ERROR_MESSAGE);
+                Tema.getInstancia().mostrarAviso(this, ex.getMessage(),
+                        "Categoría incorrecta", JOptionPane.ERROR_MESSAGE);
             }
         });
 
@@ -873,7 +896,7 @@ public class JVentana extends JFrame {
         Tema.getInstancia().estilizarDesplegable(cbTemporada);
         cbTemporada.setSelectedItem(prenda.getTemporadaPrenda());
         JCheckBox chkAccesorio = new JCheckBox("Se puede usar como accesorio", prenda.isUsableComoAccesorio());
-        chkAccesorio.setBackground(CREMA);
+        Tema.getInstancia().estilizarCasilla(chkAccesorio);
         SelectorCategorias selectorCategorias = new SelectorCategorias(
                 getCategoriasPersonalizadas(), prenda.getCategoriasPersonalizadas());
         // Foto: se guarda en un array para poder cambiarla desde el botón
