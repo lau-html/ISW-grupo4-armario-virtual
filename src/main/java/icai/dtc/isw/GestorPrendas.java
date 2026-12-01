@@ -81,6 +81,7 @@ public class GestorPrendas { // SPRINT 1: EDITAR Y ELIMINAR PRENDAS
         prenda.setColor(cambios.getColor());
         prenda.setMarca(cambios.getMarca());
         prenda.setTemporadaPrenda(cambios.getTemporadaPrenda());
+        prenda.setUsableComoAccesorio(cambios.isUsableComoAccesorio());
         return true;
     }
 
@@ -112,7 +113,7 @@ public class GestorPrendas { // SPRINT 1: EDITAR Y ELIMINAR PRENDAS
         return eliminarPrenda(prendas, id);
     }
 
-    // BONUS: ordenar una lista ya cargada sin volver a consultar la BD (Comparator).
+    // Ordenar una lista ya cargada sin volver a consultar la BD
     public void ordenarMasAntiguas(List<Prenda> prendas) {
         prendas.sort(Comparator.comparing(Prenda::getFechaCreacion,
                         Comparator.nullsLast(Comparator.<LocalDateTime>naturalOrder()))

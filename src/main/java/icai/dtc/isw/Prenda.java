@@ -25,6 +25,7 @@ public class Prenda implements Serializable {
     private String rutaFoto;
     private String correoUsuario;
     private boolean esFavorito;
+    private boolean usableComoAccesorio;
     private LocalDateTime fechaCreacion;
     private List<String> categoriasPersonalizadas;
 
@@ -70,7 +71,7 @@ public class Prenda implements Serializable {
         this.fechaCreacion = LocalDateTime.now();
     }
 
-    // 5. Constructor para tests de GestorPrendas (Lau)
+    // 5. Constructor para tests de GestorPrendas
     public Prenda(int id, String nombre, String tipo, String color) {
         this.id = id;
         this.nombre = nombre;
@@ -80,7 +81,7 @@ public class Prenda implements Serializable {
         this.fechaCreacion = LocalDateTime.now();
     }
 
-    // --- GETTERS Y SETTERS ORIGINALES CORREGIDOS ---
+    // --- GETTERS Y SETTERS ---
     public int getId() { return id; }
     public void setId(int id) { this.id = id; }
 
@@ -125,6 +126,8 @@ public class Prenda implements Serializable {
 
     public boolean isEsFavorito() { return esFavorito; }
     public void setEsFavorito(boolean esFavorito) { this.esFavorito = esFavorito; }
+    public boolean isUsableComoAccesorio() { return usableComoAccesorio; }
+    public void setUsableComoAccesorio(boolean usableComoAccesorio) { this.usableComoAccesorio = usableComoAccesorio; }
 
     public LocalDateTime getFechaCreacion() { return fechaCreacion; }
     public void setFechaCreacion(LocalDateTime fechaCreacion) { this.fechaCreacion = fechaCreacion; }
