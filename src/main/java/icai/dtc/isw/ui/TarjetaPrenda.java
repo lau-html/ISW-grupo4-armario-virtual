@@ -2,10 +2,12 @@ package icai.dtc.isw.ui;
 
 import java.awt.BasicStroke;
 import java.awt.BorderLayout;
+import java.awt.Color;
 import java.awt.Component;
 import java.awt.Cursor;
 import java.awt.Dimension;
 import java.awt.Font;
+import java.awt.FontMetrics;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.Image;
@@ -46,7 +48,7 @@ public class TarjetaPrenda extends JPanel {
         setPreferredSize(new Dimension(190, 280)); // tamaño fijo cuadricula
         setCursor(new Cursor(Cursor.HAND_CURSOR)); // manita al pasar por encima
 
-        add(crearFoto(), BorderLayout.CENTER);
+        add(crearZonaFoto(), BorderLayout.CENTER);
         add(crearTextos(), BorderLayout.SOUTH);
 
 
@@ -60,6 +62,22 @@ public class TarjetaPrenda extends JPanel {
                 }
             }
         });
+    }
+
+    // la foto con el corazon de favorito flotando encima, arriba a la izquierda de la tarjeta
+    private JPanel crearZonaFoto() {
+        JPanel zona = new JPanel(new BorderLayout()) {
+            @Override
+            protected void paintChildren(Graphics g) {
+                super.paintChildren(g);
+                if (prenda.isEsFavorito()) {
+                    dibujarCorazon(g, 12, 8);
+                }
+            }
+        };
+        zona.setOpaque(false);
+        zona.add(crearFoto(), BorderLayout.CENTER);
+        return zona;
     }
 
     // Foto de la prenda ESCALADA, SIN QUE SE DEFORME RESPECTO LA ORIGINAL (si no hay, pone no_pic.jpg)
@@ -110,10 +128,6 @@ public class TarjetaPrenda extends JPanel {
         filaNombre.setOpaque(false);
         filaNombre.setAlignmentX(Component.LEFT_ALIGNMENT); // alineada a la izquierda como los otros textos
         filaNombre.add(lblNombre, BorderLayout.CENTER);
-        if (prenda.isEsFavorito()) {
-            filaNombre.add(dibujarCorazon(), BorderLayout.WEST);
-        }
-
         if (ventana != null && ventana.estaSinUsar(prenda)) { // si no esta en ningun outfit puntito rosa
             filaNombre.add(crearPuntoSinUsar(), BorderLayout.EAST);
         }
@@ -161,13 +175,22 @@ public class TarjetaPrenda extends JPanel {
         g2.dispose();
     }
 
+    // circulo blanco con el corazon burdeos dentro, en la posicion x, y
+    private void dibujarCorazon(Graphics g, int x, int y) {
+        Graphics2D g2 = (Graphics2D) g.create();
+        g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 
+        int diametro = 36; // tamaño del circulo blanco
+        g2.setColor(new Color(246, 237, 232));
+        g2.fillOval(x, y, diametro, diametro);
 
-    private JLabel dibujarCorazon() {
-        JLabel lblCorazon = new JLabel("♥");
-        lblCorazon.setFont(new Font("SansSerif", Font.BOLD, 14));
-        lblCorazon.setForeground(Tema.ROSA);
-        return lblCorazon;
+        g2.setColor(Tema.BURDEOS);
+        g2.setFont(new Font("SansSerif", Font.BOLD, 22)); // tamaño del corazon
+        FontMetrics medidas = g2.getFontMetrics();
+        int xTexto = x + (diametro - medidas.stringWidth("♥")) / 2; // centrado horizontal
+        int yTexto = y + (diametro - medidas.getHeight()) / 2 + medidas.getAscent(); // centrado vertical
+        g2.drawString("♥", xTexto, yTexto);
+        g2.dispose();
     }
 
     // Marca la tarjeta con borde en rosita si está seleccionada
