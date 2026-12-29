@@ -13,6 +13,7 @@ import javax.swing.JPanel;
 import javax.swing.JPasswordField;
 import javax.swing.JTextField;
 
+import icai.dtc.isw.client.ClienteUsuarios;
 import icai.dtc.isw.controler.GestorUsuarios;
 
 public class VentanaRegistro extends JFrame {
@@ -21,10 +22,10 @@ public class VentanaRegistro extends JFrame {
     private JPasswordField txtPassword;
     private JButton btnRegistrar;
     private JButton btnVolverLogin;
-    private GestorUsuarios gestorUsuarios;
+    private ClienteUsuarios gestorUsuarios; //ahora el login va por el servidor
 
     public VentanaRegistro() {
-        gestorUsuarios = new GestorUsuarios();
+        gestorUsuarios = new ClienteUsuarios();
 
         setTitle(" dressB - Registro de Usuario ");
         setSize(400, 260);

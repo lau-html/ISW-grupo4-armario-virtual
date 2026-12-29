@@ -39,40 +39,8 @@ public class SocketServer extends Thread {
 		    Message mensajeIn= (Message)objectInputStream.readObject();
 		    //Object to return informations 
 		    ObjectOutputStream objectOutputStream = new ObjectOutputStream(out);
-		    Message mensajeOut=new Message();
-			HashMap<String,Object> session=mensajeIn.getSession();
-			CustomerControler customerControler;
-		    switch (mensajeIn.getContext()) {
-		    	case "/getCustomers":
-		    		customerControler=new CustomerControler();
-		    		ArrayList<Customer> lista=new ArrayList<Customer>();
-		    		customerControler.getCustomers(lista);
-		    		mensajeOut.setContext("/getCustomersResponse");
-		    		//HashMap<String,Object> session=new HashMap<String, Object>();
-		    		session.put("Customers",lista);
-		    		mensajeOut.setSession(session);
-		    		objectOutputStream.writeObject(mensajeOut);		    		
-		    		break;
-				case "/getCustomer":
-					int id= (int) session.get("id");
-					customerControler=new CustomerControler();
-					Customer cu=customerControler.getCustomer(id);
-					if (cu!=null){
-						System.out.println("id:"+cu.getId());
-					}else {
-						System.out.println("No encontrado en la base de datos");
-					}
-
-					mensajeOut.setContext("/getCustomerResponse");
-					session.put("Customer",cu);
-					mensajeOut.setSession(session);
-					objectOutputStream.writeObject(mensajeOut);
-					break;
-		    	
-		    	default:
-		    		System.out.println("\nParámetro no encontrado");
-		    		break;
-		    }
+			Message mensajeOut = repartir(mensajeIn);
+			objectOutputStream.writeObject(mensajeOut);
 		    
 		    //Lógica del controlador 
 		    //System.out.println("\n1.- He leído: "+mensaje.getContext());
@@ -114,6 +82,29 @@ public class SocketServer extends Thread {
 				ex.printStackTrace();
 			}
 		}
+	}
+
+	// mira por donde empieza el mensaje y se lo pasa a la clase de esa area
+	private Message repartir(Message mensajeIn) {
+		String context = mensajeIn.getContext();
+		try {
+			if (context.startsWith("/usuarios/")) {
+				return new ServidorUsuarios().atender(mensajeIn);
+			}
+			// aqui se van añadiendo las demas areas: /categorias/, /prendas/, /outfits/, /fotos/
+		} catch (Exception e) {
+			return error(context, "Error en el servidor: " + e.getMessage());
+		}
+		return error(context, "Mensaje desconocido: " + context);
+	}
+
+	// respuesta de error con el formato de siempre: "ok" = false y el motivo en "error"
+	private Message error(String context, String motivo) {
+		Message mensajeOut = new Message();
+		mensajeOut.setContext(context + "Response");
+		mensajeOut.getSession().put("ok", false);
+		mensajeOut.getSession().put("error", motivo);
+		return mensajeOut;
 	}
 
 	public static void main(String[] args) {

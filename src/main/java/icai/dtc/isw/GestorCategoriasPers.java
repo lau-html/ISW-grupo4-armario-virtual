@@ -3,26 +3,29 @@ package icai.dtc.isw;
 import java.util.ArrayList;
 import java.util.List;
 import icai.dtc.isw.dao.CategoriaDAO;
-import icai.dtc.isw.ui.SesionUsuario;
 
 public class GestorCategoriasPers {
     private List<String> categorias;
     private final String CATEGORIA_POR_DEFECTO = "FAVORITOS";
     private final CategoriaDAO categoriaDAO = new CategoriaDAO();
+    private final String email;
 
     public GestorCategoriasPers() {
+        this(null); // sin usuario: no toca la BD (lo usan los tests)
+    }
+
+    public GestorCategoriasPers(String email) {
+        this.email = email;
         categorias = new ArrayList<>();
-        // 1. Inicializa siempre la lista con "FAVORITOS" por defecto
         categorias.add(CATEGORIA_POR_DEFECTO);
         cargarDesdeBD();
     }
 
     //Añade a la lista las categorias que el usuario tiene guardadas en la BD
     public void cargarDesdeBD() {
-        if (!SesionUsuario.haySesion()) {
-            return; // sin sesion (por ejemplo en los tests) solo se trabaja en memoria
+        if (email == null) {
+            return; // sin usuario solo se trabaja en memoria
         }
-        String email = SesionUsuario.getUsuarioActual().getEmail();
         for (String nombre : categoriaDAO.getCategoriasUsuario(email)) {
             if (buscarCategoria(nombre) == null) {
                 categorias.add(nombre);
@@ -47,8 +50,8 @@ public class GestorCategoriasPers {
             }
         }
         categorias.add(categoriaLimpia);
-        if (SesionUsuario.haySesion()) {
-            categoriaDAO.guardarCategoria(categoriaLimpia, SesionUsuario.getUsuarioActual().getEmail());
+        if (email != null) {
+            categoriaDAO.guardarCategoria(categoriaLimpia, email);
         }
         return true;
     }
@@ -61,8 +64,8 @@ public class GestorCategoriasPers {
         }
         boolean borrada = categorias.remove(categoriaABorrar); // devuelve true si se ha borrado, false si no estaba
         // la borro tambien de la BD
-        if (borrada && SesionUsuario.haySesion()) {
-            categoriaDAO.borrarCategoria(categoriaABorrar, SesionUsuario.getUsuarioActual().getEmail());
+        if (borrada && email != null) {
+            categoriaDAO.borrarCategoria(categoriaABorrar, email);
         }
         return borrada;
     }
@@ -112,8 +115,8 @@ public class GestorCategoriasPers {
                         && prenda.getCategoriasPersonalizadas().contains(encontrada)) {
                     quitarCategoria(prenda, encontrada);
                     prendasCambiadas++;
-                    if (SesionUsuario.haySesion()) {
-                        gestorPrendas.guardarCategoriasYFavorito(prenda);
+                    if (email != null) {
+                        gestorPrendas.guardarCategoriasYFavorito(prenda, email);
                     }
                 }
             }
