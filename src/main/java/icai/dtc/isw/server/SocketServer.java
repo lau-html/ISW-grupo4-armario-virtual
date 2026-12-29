@@ -94,6 +94,9 @@ public class SocketServer extends Thread {
 			if (context.startsWith("/categorias/")) {
 				return new ServidorCategorias().atender(mensajeIn);
 			}
+			if (context.startsWith("/outfits/")) {
+				return new ServidorOutfits().atender(mensajeIn);
+			}
 			// aqui se van añadiendo las demas areas: /prendas/, /outfits/, /fotos/
 		} catch (Exception e) {
 			return error(context, "Error en el servidor: " + e.getMessage());

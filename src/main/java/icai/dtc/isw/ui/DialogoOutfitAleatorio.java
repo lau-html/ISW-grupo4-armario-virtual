@@ -25,6 +25,7 @@ import icai.dtc.isw.GeneradorOutfit;
 import icai.dtc.isw.GestorOutfits;
 import icai.dtc.isw.Outfit;
 import icai.dtc.isw.Prenda;
+import icai.dtc.isw.client.ClienteOutfits;
 
 //  ventana que muestra un outfit generado con un GeneradorOutfit .
 // "Otro" genera uno nuevo y "Guardar outfit" lo guarda con un nombre
@@ -159,7 +160,7 @@ public class DialogoOutfitAleatorio extends JDialog {
 
         Outfit outfit = new Outfit(nombre.trim(), new ArrayList<>(), SesionUsuario.getUsuarioActual().getId(), false);
         try {
-            if (new GestorOutfits().validarYGuardarOutfit(outfit, superior, inferior, calzado, accesorios)) {
+            if (new ClienteOutfits().validarYGuardarOutfit(outfit, superior, inferior, calzado, accesorios)) {
                 Tema.getInstancia().mostrarAviso(this, "¡Outfit guardado con éxito!", "Guardar outfit", JOptionPane.INFORMATION_MESSAGE);
                 if (alGuardar != null) {
                     alGuardar.run();
