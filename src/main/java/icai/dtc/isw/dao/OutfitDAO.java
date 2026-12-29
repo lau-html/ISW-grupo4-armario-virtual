@@ -17,7 +17,8 @@ public class OutfitDAO {
         String sqlOutfit = "INSERT INTO outfit (nombre, usuario_id, favorito) VALUES (?, ?, ?)";
         String sqlRelacion = "INSERT INTO outfit_prenda (outfit_id, prenda_id) VALUES (?, ?)";
 
-        try (Connection conn = ConnectionDAO.getInstance().getConnection()) {
+        Connection conn = ConnectionDAO.getInstance().getConnection(); // compartida: no se cierra
+        try {
             conn.setAutoCommit(false);
 
             try (PreparedStatement pstmtOutfit = conn.prepareStatement(sqlOutfit, Statement.RETURN_GENERATED_KEYS)) {
@@ -61,8 +62,8 @@ public class OutfitDAO {
         String sqlOutfits = "SELECT id, nombre, usuario_id, favorito FROM outfit WHERE usuario_id = ?";
         String sqlPrendas = "SELECT prenda_id FROM outfit_prenda WHERE outfit_id = ?";
 
-        try (Connection conn = ConnectionDAO.getInstance().getConnection();
-             PreparedStatement pstmtOutfits = conn.prepareStatement(sqlOutfits)) {
+        Connection conn = ConnectionDAO.getInstance().getConnection(); // compartida: no se cierra
+        try (PreparedStatement pstmtOutfits = conn.prepareStatement(sqlOutfits)) {
 
             pstmtOutfits.setInt(1, usuarioId);
 
@@ -102,7 +103,8 @@ public class OutfitDAO {
         String sqlBorrarPrendas = "DELETE FROM outfit_prenda WHERE outfit_id = ?";
         String sqlInsertarPrenda = "INSERT INTO outfit_prenda (outfit_id, prenda_id) VALUES (?, ?)";
 
-        try (Connection conn = ConnectionDAO.getInstance().getConnection()) {
+        Connection conn = ConnectionDAO.getInstance().getConnection(); // compartida: no se cierra
+        try {
             conn.setAutoCommit(false);
 
             try {
@@ -148,8 +150,8 @@ public class OutfitDAO {
 
     public boolean anadirPrendaAOutfit(String nombreOutfit, int idPrenda) {
         String sql = "INSERT INTO outfit_prenda (outfit_id, prenda_id) VALUES ((SELECT id FROM outfit WHERE nombre = ? LIMIT 1), ?)";
-        try (Connection conn = ConnectionDAO.getInstance().getConnection();
-             PreparedStatement pstmt = conn.prepareStatement(sql)) {
+        Connection conn = ConnectionDAO.getInstance().getConnection(); // compartida: no se cierra
+        try (PreparedStatement pstmt = conn.prepareStatement(sql)) {
             pstmt.setString(1, nombreOutfit);
             pstmt.setInt(2, idPrenda);
             pstmt.executeUpdate();
@@ -162,8 +164,8 @@ public class OutfitDAO {
 
     public boolean eliminarOutfit(int outfitId) {
         String sql = "DELETE FROM outfit WHERE id = ?";
-        try (Connection conn = ConnectionDAO.getInstance().getConnection();
-             PreparedStatement pstmt = conn.prepareStatement(sql)) {
+        Connection conn = ConnectionDAO.getInstance().getConnection(); // compartida: no se cierra
+        try (PreparedStatement pstmt = conn.prepareStatement(sql)) {
             pstmt.setInt(1, outfitId);
             pstmt.executeUpdate();
             return true;

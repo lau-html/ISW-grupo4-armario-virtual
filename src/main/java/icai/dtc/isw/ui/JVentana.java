@@ -55,6 +55,7 @@ import icai.dtc.isw.Temporada;
 import icai.dtc.isw.TipoPrenda;
 import icai.dtc.isw.VisualizarNumPrendas;
 import icai.dtc.isw.client.ClienteCategorias;
+import icai.dtc.isw.client.ClienteOutfits;
 import icai.dtc.isw.domain.Usuario;
 
 
@@ -350,7 +351,7 @@ public class JVentana extends JFrame {
             return;
         }
 
-        GestorOutfits gestor = new GestorOutfits();
+        GestorOutfits gestor = new ClienteOutfits();
         List<Outfit> guardados = gestor.cargarOutfitsUsuario(usuario.getId(), todasLasPrendas);
         todosLosOutfits.clear();
         todosLosOutfits.addAll(guardados);
@@ -562,7 +563,7 @@ public class JVentana extends JFrame {
                     if (e.getX() > listaOutfits.getWidth() - 40) {
                         if (Tema.getInstancia().confirmar(JVentana.this,
                                 "¿Borrar el look '" + outfitSeleccionado.getNombre() + "'?", "Confirmar borrado")) {
-                            GestorOutfits gestor = new GestorOutfits();
+                            GestorOutfits gestor = new ClienteOutfits();
                             if (gestor.eliminarOutfit(outfitSeleccionado.getId())) {
                                 modeloOutfits.remove(index);
                                 if (outfitEnEdicion != null && outfitEnEdicion.getId() == outfitSeleccionado.getId()) {
@@ -575,7 +576,7 @@ public class JVentana extends JFrame {
 
                     // SPRINT 3 (Cristina): clic en la estrella (a la izquierda) para marcar o desmarcar como favorito
                     if (e.getX() < 30 && e.getClickCount() == 1) {
-                        GestorOutfits gestor = new GestorOutfits();
+                        GestorOutfits gestor = new ClienteOutfits();
                         if (gestor.cambiarFavorito(outfitSeleccionado)) {
                             mostrarOutfits(); // si estoy viendo solo favoritos y lo desmarco, desaparece de la lista
                         } else {
