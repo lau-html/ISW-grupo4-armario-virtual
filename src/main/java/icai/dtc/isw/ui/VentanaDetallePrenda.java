@@ -84,7 +84,7 @@ public class VentanaDetallePrenda extends JDialog {
                 mostrarMensajeTemporal("Eliminado de favoritos"); // avisar al quitarlo de favoritos
             }
             actualizarAspectoCorazon();
-            gestorPrendas.guardarCategoriasYFavorito(prenda, SesionUsuario.getUsuarioActual().getEmail());
+            gestorPers.guardarPrenda(prenda); //lo guarda el gestor de categorias (socket)
             alCambiarCategorias.run(); // aviso al filtro tanto al marcar como al desmarcar
         });
 
@@ -249,7 +249,7 @@ public class VentanaDetallePrenda extends JDialog {
         } else {
             gestorPers.asignarCategoria(prenda, nombre);
         }
-        gestorPrendas.guardarCategoriasYFavorito(prenda, SesionUsuario.getUsuarioActual().getEmail());
+        gestorPers.guardarPrenda(prenda); //lo guarda el gestor de categorias (socket)
         alCambiarCategorias.run(); // aviso a la ventana principal para que refresque el panel de filtros y las prendas
     }
 

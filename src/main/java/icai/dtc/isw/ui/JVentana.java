@@ -54,6 +54,7 @@ import icai.dtc.isw.Prenda;
 import icai.dtc.isw.Temporada;
 import icai.dtc.isw.TipoPrenda;
 import icai.dtc.isw.VisualizarNumPrendas;
+import icai.dtc.isw.client.ClienteCategorias;
 import icai.dtc.isw.domain.Usuario;
 
 
@@ -76,7 +77,7 @@ public class JVentana extends JFrame {
     private final GestorPrendas gestorPrendas = new GestorPrendas(); // lógica de editar y eliminar
     private PanelFiltroCategorias panelFiltro; // filtro de categorias, hay que actualizarlo cuando cambian las prendas para que vea las nuevas categorias
     private PanelBotonesFiltrado panelBotonesFiltrado; // fila de botones de filtrado por tipo, debajo de la barra de arriba
-    private final GestorCategoriasPers gestorCategoriasPers = new GestorCategoriasPers(SesionUsuario.getUsuarioActual().getEmail());
+    private final GestorCategoriasPers gestorCategoriasPers = new ClienteCategorias(SesionUsuario.getUsuarioActual().getEmail()); //categorias por el servidor
     // SPRINT 2 (bonus): desplegable para ordenar por antigüedad - Lau: lo cambio a boton para que cuadre con la estetica
     private final JButton btnOrden = crearBoton("Más recientes"); // el texto es el orden elegido
 
@@ -963,7 +964,7 @@ public class JVentana extends JFrame {
             gestorPrendas.guardarFoto(prenda);
             prenda.setCategoriasPersonalizadas(new ArrayList<>(selectorCategorias.getSeleccionadas()));
             gestorCategoriasPers.marcarFavorito(prenda, prenda.isEsFavorito());
-            gestorPrendas.guardarCategoriasYFavorito(prenda, SesionUsuario.getUsuarioActual().getEmail());
+            gestorCategoriasPers.guardarPrenda(prenda); // lo guarda el gestor de categorias (socket)
             mostrarPrendas(todasLasPrendas); // refrescar la lista
             actualizarDesplegables();        // refrescar desplegables
             panelFiltro.actualizarPrendas(todasLasPrendas); // actualizar el filtro con la prenda editada

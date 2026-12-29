@@ -100,6 +100,15 @@ public class GestorCategoriasPers {
             quitarCategoria(prenda, CATEGORIA_POR_DEFECTO);
         }
     }
+
+    // guarda en la BD las categorias y el favorito de una prenda (solo si hay usuario)
+    public boolean guardarPrenda(Prenda prenda) {
+        if (email == null) {
+            return false; // sin usuario solo se trabaja en memoria
+        }
+        return new GestorPrendas().guardarCategoriasYFavorito(prenda, email);
+    }
+
     // borra la categoria y se la quita a todas las prendas que la tenian (y lo guarda en la BD).
     // Devuelve el numero de prendas a las que se les ha quitado, o -1 si no se ha podido borrar
     public int borrarCategoria(String categoriaABorrar, List<Prenda> prendas) {
