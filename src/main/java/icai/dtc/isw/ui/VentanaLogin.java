@@ -14,6 +14,7 @@ import javax.swing.JPasswordField;
 import javax.swing.JTextField;
 import javax.swing.SwingUtilities;
 
+import icai.dtc.isw.client.ClienteUsuarios;
 import icai.dtc.isw.controler.GestorUsuarios;
 import icai.dtc.isw.domain.Usuario;
 
@@ -23,11 +24,10 @@ public class VentanaLogin extends JFrame {
     private JPasswordField txtPassword;
     private JButton btnLogin;
     private JButton btnIrRegistro;
-    private GestorUsuarios gestorUsuarios;
+    private ClienteUsuarios gestorUsuarios; //ahora el login va por el servidor
 
     public VentanaLogin() {
-        gestorUsuarios = new GestorUsuarios();
-
+        gestorUsuarios = new ClienteUsuarios();
         setTitle("dressB - Inicio de sesión");
         setSize(400, 260);
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
