@@ -1,5 +1,9 @@
 package icai.dtc.isw.dao;
 
+import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -7,44 +11,17 @@ import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.util.ArrayList;
 import java.util.List;
-import java.io.File;
-import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
 
 import icai.dtc.isw.Prenda;
 
 public class PrendaDAO {
-
-    public boolean registrarPrenda(Prenda prenda) {
-        String sql = "INSERT INTO prenda (nombre, descripcion, tipo, color, marca, temporada) VALUES (?, ?, ?, ?, ?, ?)";
-
-        // Obtenemos la conexión usando tu ConnectionDAO
-        try (Connection conn = ConnectionDAO.getInstance().getConnection();
-             PreparedStatement pstmt = conn.prepareStatement(sql)) {
-
-            pstmt.setString(1, prenda.getNombre());
-            pstmt.setString(2, prenda.getDescripcion());
-            pstmt.setString(3, prenda.getTipo());
-            pstmt.setString(4, prenda.getColor());
-            pstmt.setString(5, prenda.getMarca());
-            pstmt.setString(6, prenda.getTemporada());
-
-            int filasAfectadas = pstmt.executeUpdate();
-            return filasAfectadas > 0;
-
-        } catch (SQLException e) {
-            e.printStackTrace();
-            return false;
-        }
-    }
 
     // ======================= SPRINT 2: PRENDAS POR USUARIO EN LA BD =======================
     // La conexión NO se cierra en estos métodos: ConnectionDAO la comparte entre todas las consultas.
 
     /**
      * Guarda la prenda asociada a su dueño (prenda.getCorreoUsuario()).
-     * GestorPrendas.guardarPrenda(...) rellena el correo con SesionUsuario.getUsuarioActual().
+     * GestorPrendas.guardarPrenda(...) rellena el correo con el usuario que ha iniciado sesión
      */
     public boolean guardarPrendaUsuario(Prenda prenda) {
         String email = prenda.getCorreoUsuario();

@@ -27,7 +27,6 @@ import javax.swing.SwingUtilities;
 import javax.swing.Timer;
 
 import icai.dtc.isw.GestorCategoriasPers;
-import icai.dtc.isw.GestorPrendas;
 import icai.dtc.isw.Prenda;
 
 
@@ -41,7 +40,7 @@ public class VentanaDetallePrenda extends JDialog {
     private JButton btnCategorias; // boton para asignar o quitar categorias personalizadas a la prenda
     private JPopupMenu menuCategorias = new JPopupMenu(); // submenu con las categorias disponibles, se abre al pulsar el boton
     private GestorCategoriasPers gestorPers; // gestor de categorias (compartido) es el mismo que usa el panel de filtros
-    private final GestorPrendas gestorPrendas = new GestorPrendas(); // para guardar los cambios en la BD
+    // quito el gestor de prendas porque ya pasa por socketserver y no es necesario que la ventana toque la BD, solo el gestor de categorias (que es el que guarda las prendas en la BD)
     private Runnable alCambiarCategorias; // un aviso a la ventana principal que la avisara para repintar filtros y prendas cuando algo cambie aqui
 
 

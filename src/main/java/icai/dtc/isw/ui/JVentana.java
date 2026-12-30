@@ -56,6 +56,7 @@ import icai.dtc.isw.TipoPrenda;
 import icai.dtc.isw.VisualizarNumPrendas;
 import icai.dtc.isw.client.ClienteCategorias;
 import icai.dtc.isw.client.ClienteOutfits;
+import icai.dtc.isw.client.ClientePrendas;
 import icai.dtc.isw.domain.Usuario;
 
 
@@ -75,7 +76,7 @@ public class JVentana extends JFrame {
     private Prenda prendaSeleccionada = null; // la prenda marcada con un clic (null = ninguna marcada por defecto)
     private List<Prenda> prendasActuales = new ArrayList<>(); // prendas que se están mostrando (pueden ser todas o solo filtradas)
     private List<Prenda> todasLasPrendas = new ArrayList<>(); // todas las prendas usuario
-    private final GestorPrendas gestorPrendas = new GestorPrendas(); // lógica de editar y eliminar
+    private final GestorPrendas gestorPrendas = new ClientePrendas(SesionUsuario.getUsuarioActual().getEmail()); // prendas por el servidor
     private PanelFiltroCategorias panelFiltro; // filtro de categorias, hay que actualizarlo cuando cambian las prendas para que vea las nuevas categorias
     private PanelBotonesFiltrado panelBotonesFiltrado; // fila de botones de filtrado por tipo, debajo de la barra de arriba
     private final GestorCategoriasPers gestorCategoriasPers = new ClienteCategorias(SesionUsuario.getUsuarioActual().getEmail()); //categorias por el servidor
@@ -660,7 +661,7 @@ public class JVentana extends JFrame {
             outfitAGuardar.setUsuarioId(usuario.getId()); // Propietario actual
 
             try {
-                GestorOutfits gestor = new GestorOutfits();
+                GestorOutfits gestor = new ClienteOutfits();
                 System.out.println("DEBUG OUTFIT -> Arriba: " + arriba + " | Abajo: " + abajo + " | Calzado: " + calzado + " | Acc: " + accesorios.size());
                 if (gestor.validarYGuardarOutfit(outfitAGuardar, arriba, abajo, calzado, accesorios)) {
                     Tema.getInstancia().mostrarAviso(this,
@@ -814,15 +815,16 @@ public class JVentana extends JFrame {
     // Añade una nueva prenda al armario y refresca la vista en texto
     // SPRINT 2: la prenda se guarda en la BD a nombre del usuario activo y se recarga la lista
     // (así cada prenda tiene su id y fecha reales de la BD).
-    public void agregarPrenda(Prenda nuevaPrenda) {
+    public boolean agregarPrenda(Prenda nuevaPrenda) { // lo cambio a boolean para que si no va no te salga el mensaje de "prenda añadida con exito" (bug anterior al ser void)
         if (!gestorPrendas.guardarPrenda(nuevaPrenda)) {
             Tema.getInstancia().mostrarAviso(this, "No se ha podido guardar la prenda en la base de datos.", "Error", JOptionPane.ERROR_MESSAGE);
-            return;
+            return false;
         }
         recargarPrendasDesdeBD();
         mostrarPrendas(todasLasPrendas);
         actualizarDesplegables(); // Se actualizan los desplegables
         panelFiltro.actualizarPrendas(todasLasPrendas); // actualizar el filtro con la nueva prenda
+        return true;
     }
 
     // SELECCIONAR, EDITAR Y ELIMINAR PRENDAS
