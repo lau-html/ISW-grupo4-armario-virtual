@@ -2,10 +2,12 @@ package icai.dtc.isw.ui;
 
 import java.awt.BorderLayout;
 import java.awt.GridLayout;
-import java.awt.event.ActionEvent;
-import java.awt.event.ActionListener;
+import java.util.ArrayList;
+import java.util.List;
 
+import javax.swing.BorderFactory;
 import javax.swing.JButton;
+import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
@@ -14,68 +16,79 @@ import javax.swing.JPanel;
 import javax.swing.JTextField;
 import javax.swing.SwingUtilities;
 
+import icai.dtc.isw.EstiloPrenda;
 import icai.dtc.isw.Prenda;
+import icai.dtc.isw.Temporada;
+import icai.dtc.isw.TipoPrenda;
 
 
 public class FormularioPrenda extends JFrame {
 
-    // 1. Declarar los componentes visuales y la referencia a la ventana principal
     private JTextField txtNombre, txtDescripcion, txtColor, txtMarca;
-    private JComboBox<String> cbTipo, cbEstilo, cbTemporada;
+    private JComboBox<TipoPrenda> cbTipo;
+    private JComboBox<EstiloPrenda> cbEstilo;
+    private JComboBox<Temporada> cbTemporada;
+    private JCheckBox chkAccesorio;
     private JButton btnGuardar;
     private JVentana ventanaPrincipal;
-    private JButton btnFoto;            // botón para elegir la foto de la prenda
-    private JLabel lblFoto;             // muestra el nombre de la foto elegida
-    private String rutaFotoSeleccionada; // ruta de la foto elegida (null si no hay)
+    private JButton btnFoto;
+    private JLabel lblFoto;
+    private String rutaFotoSeleccionada;
+    private SelectorCategorias selectorCategorias;
 
-    // Constructor vacío por si se abre de forma independiente en pruebas
     public FormularioPrenda() {
         this(null);
     }
 
-    // Constructor conectado con el armario principal (JVentana)
     public FormularioPrenda(JVentana ventanaPrincipal) {
         this.ventanaPrincipal = ventanaPrincipal;
 
-        // Configuración básica de la ventana
         setTitle("dressB - Nueva prenda");
-        setSize(420, 430);
+        setSize(500, 540);
         setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
-        setLayout(new GridLayout(9, 2, 10, 10)); // 9 filas y 2 columnas
+        setLayout(new BorderLayout(10, 10));
+        Tema tema = Tema.getInstancia(); // la instancia de tema
+        getContentPane().setBackground(Tema.CREMA); // fondo crema detras
 
-        // 2. Inicializar los campos de texto y desplegables
         txtNombre = new JTextField();
         txtDescripcion = new JTextField();
         txtColor = new JTextField();
         txtMarca = new JTextField();
+        Tema.getInstancia().estilizarCampoTexto(txtNombre); 
+        Tema.getInstancia().estilizarCampoTexto(txtDescripcion); 
+        Tema.getInstancia().estilizarCampoTexto(txtColor); 
+        Tema.getInstancia().estilizarCampoTexto(txtMarca); 
 
-        String[] tipos = {"Camiseta", "Top", "Camisa", "Jersey", "Sudadera", "Pantalón", "Falda", "Vestido", "Chaqueta", "Abrigo/Cazadora", "Calzado", "Accesorio", "Joyería", "Bolso", "Otro"};
-        cbTipo = new JComboBox<>(tipos);
+        cbTipo = new JComboBox<>(TipoPrenda.values());
+        cbEstilo = new JComboBox<>(EstiloPrenda.values());
+        cbTemporada = new JComboBox<>(Temporada.values());
+        tema.estilizarDesplegable(cbTipo); // fuente y color de Tema
+        tema.estilizarDesplegable(cbEstilo);
+        tema.estilizarDesplegable(cbTemporada);
+        chkAccesorio = new JCheckBox("Se puede usar como accesorio");
+        tema.estilizarCasilla(chkAccesorio);
 
-        String[] estilos =  {"Casual", "Urbano", "Deportivo", "Formal", "Elegante", "Clásico", "Vintage", "Minimalista", "Otro"};
-        cbEstilo = new JComboBox<>(estilos);
+        JPanel campos = new JPanel(new GridLayout(9, 2, 10, 10));
+        campos.setBackground(Tema.CREMA); // fondo campos crema
+        campos.add(tema.crearEtiquetaNegrita(" Nombre:"));
+        campos.add(txtNombre);
+        campos.add(tema.crearEtiquetaNegrita(" Tipo / Categoría:"));
+        campos.add(cbTipo);
+        campos.add(tema.crearEtiquetaNegrita(" Descripción:"));
+        campos.add(txtDescripcion);
+        campos.add(tema.crearEtiquetaNegrita(" Estilo:"));
+        campos.add(cbEstilo);
+        campos.add(tema.crearEtiquetaNegrita(" Color:"));
+        campos.add(txtColor);
+        campos.add(tema.crearEtiquetaNegrita(" Marca:"));
+        campos.add(txtMarca);
+        campos.add(tema.crearEtiquetaNegrita(" Temporada:"));
+        campos.add(cbTemporada);
+        campos.add(tema.crearEtiquetaNegrita(" Accesorio:"));
+        campos.add(chkAccesorio);
 
-        String[] temporadas = {"Primavera", "Verano", "Otoño", "Invierno", "Atemporal"};
-        cbTemporada = new JComboBox<>(temporadas);
-
-        // 3. Añadir los componentes a la ventana (Etiqueta + Campo)
-        add(new JLabel(" Nombre:"));
-        add(txtNombre);
-        add(new JLabel(" Tipo / Categoría:"));
-        add(cbTipo);
-        add(new JLabel(" Descripción:"));
-        add(txtDescripcion);
-        add(new JLabel(" Estilo:"));
-        add(cbEstilo);
-        add(new JLabel(" Color:"));
-        add(txtColor);
-        add(new JLabel(" Marca:"));
-        add(txtMarca);
-        add(new JLabel(" Temporada:"));
-        add(cbTemporada);
-        // Foto de la prenda: botón para elegirla y etiqueta con el nombre del archivo
-        btnFoto = new JButton("Seleccionar foto...");
-        lblFoto = new JLabel("Sin foto");
+        btnFoto = tema.crearBoton("Seleccionar foto..."); 
+        lblFoto = tema.crearEtiqueta("Sin foto");
         btnFoto.addActionListener(e -> {
             String ruta = SelectorFoto.elegirFoto(this);
             if (ruta != null) {
@@ -84,52 +97,61 @@ public class FormularioPrenda extends JFrame {
             }
         });
         JPanel panelFoto = new JPanel(new BorderLayout(5, 0));
+        panelFoto.setBackground(Tema.CREMA);
         panelFoto.add(btnFoto, BorderLayout.WEST);
         panelFoto.add(lblFoto, BorderLayout.CENTER);
-        add(new JLabel(" Foto:"));
-        add(panelFoto);
+        campos.add(tema.crearEtiquetaNegrita(" Foto:"));
+        campos.add(panelFoto);
 
-        // 4. Configurar el botón de guardar
-        btnGuardar = new JButton("Guardar Prenda");
-        add(new JLabel(""));
-        add(btnGuardar);
+        List<String> categorias = ventanaPrincipal != null
+                ? ventanaPrincipal.getCategoriasPersonalizadas() : new ArrayList<>();
+        selectorCategorias = new SelectorCategorias(categorias, null);
+        JPanel panelCategorias = new JPanel(new BorderLayout(10, 0));
+        panelCategorias.setBackground(Tema.CREMA);
+        panelCategorias.add(tema.crearEtiquetaNegrita(" Categorías:"), BorderLayout.WEST);
+        panelCategorias.add(selectorCategorias, BorderLayout.CENTER);
 
-        // 5. Conexión de la acción del botón
-        btnGuardar.addActionListener(new ActionListener() {
-            @Override
-            public void actionPerformed(ActionEvent e) {
-                guardarDatos();
-            }
-        });
+        btnGuardar = tema.crearBoton("Guardar Prenda"); 
+        btnGuardar.addActionListener(e -> guardarDatos());
+
+        JPanel zonaInferior = new JPanel(new BorderLayout(0, 10));
+        zonaInferior.setBackground(Tema.CREMA);
+        zonaInferior.add(panelCategorias, BorderLayout.CENTER);
+        zonaInferior.add(btnGuardar, BorderLayout.SOUTH);
+
+        JPanel contenido = new JPanel(new BorderLayout(0, 10));
+        contenido.setBackground(Tema.CREMA);
+        contenido.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
+        contenido.add(campos, BorderLayout.CENTER);
+        contenido.add(zonaInferior, BorderLayout.SOUTH);
+        add(contenido, BorderLayout.CENTER);
     }
 
     private void guardarDatos() {
-        // Recoger los datos que el usuario ha escrito
         String nombre = txtNombre.getText().trim();
-        String tipo = (String) cbTipo.getSelectedItem();
+        String tipo = ((TipoPrenda) cbTipo.getSelectedItem()).getEtiqueta();
         String descripcion = txtDescripcion.getText().trim();
-        String estilo = (String) cbEstilo.getSelectedItem();
+        String estilo = ((EstiloPrenda) cbEstilo.getSelectedItem()).getEtiqueta();
         String color = txtColor.getText().trim();
         String marca = txtMarca.getText().trim();
-        String temporada = (String) cbTemporada.getSelectedItem();
+        String temporada = ((Temporada) cbTemporada.getSelectedItem()).getEtiqueta();
 
-        // Validación en el frontal
         if (nombre.isEmpty() || color.isEmpty()) {
-            JOptionPane.showMessageDialog(this, "El nombre y el color son obligatorios", "Error", JOptionPane.ERROR_MESSAGE);
+            Tema.getInstancia().mostrarAviso(this, "El nombre y el color son obligatorios", "Error", JOptionPane.ERROR_MESSAGE);
             return;
         }
 
-        // Crear la prenda y enviarla a la ventana del armario para mostrarla como texto
-        // Usando el constructor para prendas nuevas (sin el 0 inicial)
-        Prenda nuevaPrenda = new Prenda(nombre, descripcion, tipo, color, estilo, marca, temporada);        // Usando el constructor con ID (pasando 0)
-        //Prenda nuevaPrenda = new Prenda(0, nombre, descripcion, tipo, color, marca, temporada);
-        nuevaPrenda.setRutaFoto(rutaFotoSeleccionada); // la foto es opcional
-        if (ventanaPrincipal != null) {
-            ventanaPrincipal.agregarPrenda(nuevaPrenda);
+        Prenda nuevaPrenda = new Prenda(nombre, descripcion, tipo, color, estilo, marca, temporada);
+        nuevaPrenda.setRutaFoto(rutaFotoSeleccionada);
+        nuevaPrenda.setUsableComoAccesorio(chkAccesorio.isSelected());
+        nuevaPrenda.setCategoriasPersonalizadas(new ArrayList<>(selectorCategorias.getSeleccionadas()));
+
+        if (ventanaPrincipal != null && !ventanaPrincipal.agregarPrenda(nuevaPrenda)) {
+            return; // el aviso de error lo enseña la ventana principal
         }
 
-        JOptionPane.showMessageDialog(this, "¡Prenda añadida al armario!");
-        dispose(); // Cerrar el formulario al terminar
+        Tema.getInstancia().mostrarAviso(this, "¡Prenda añadida al armario!", "Nueva prenda", JOptionPane.INFORMATION_MESSAGE);
+        dispose();
     }
 
     public static void main(String[] args) {

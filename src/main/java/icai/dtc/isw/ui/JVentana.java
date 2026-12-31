@@ -6,10 +6,16 @@ import java.awt.Component;
 import java.awt.Cursor;
 import java.awt.FlowLayout;
 import java.awt.Font;
+import java.awt.FontMetrics;
 import java.awt.Graphics;
+import java.awt.Graphics2D;
 import java.awt.GridLayout;
 import java.awt.Image;
+import java.awt.Insets;
+import java.awt.Rectangle;
+import java.awt.RenderingHints;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 
 import javax.swing.BorderFactory;
@@ -19,6 +25,7 @@ import javax.swing.DefaultListCellRenderer;
 import javax.swing.DefaultListModel;
 import javax.swing.ImageIcon;
 import javax.swing.JButton;
+import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
 import javax.swing.JDialog;
 import javax.swing.JFrame;
@@ -36,48 +43,86 @@ import javax.swing.SwingUtilities;
 import javax.swing.UIManager;
 import javax.swing.plaf.basic.BasicTabbedPaneUI;
 
+import icai.dtc.isw.EstiloPrenda;
+import icai.dtc.isw.GeneradorAleatorio;
 import icai.dtc.isw.GestorCategoriasPers;
 import icai.dtc.isw.GestorOutfits;
 import icai.dtc.isw.GestorPrendas;
+import icai.dtc.isw.GestorUsoPrendas;
 import icai.dtc.isw.Outfit;
 import icai.dtc.isw.Prenda;
+import icai.dtc.isw.Temporada;
+import icai.dtc.isw.TipoPrenda;
 import icai.dtc.isw.VisualizarNumPrendas;
+import icai.dtc.isw.client.ClienteCategorias;
+import icai.dtc.isw.client.ClienteOutfits;
+import icai.dtc.isw.client.ClientePrendas;
 import icai.dtc.isw.domain.Usuario;
+
 
 // VENTANA PRINCIPAL DE dressB: se abre después de iniciar sesión.
 public class JVentana extends JFrame {
 
-    // colores de la app
-    public static final Color CREMA = new Color(251, 246, 241);   // fondo
-    public static final Color ROSA = new Color(220, 135, 202);    // "dress" del logo y selección
-    public static final Color BURDEOS = new Color(87, 6, 45);     // "B" del logo, botones y títulos
-    public static final Color LIMA = new Color(225, 236, 159);    // detalles
-    public static final Color GRIS_TEXTO = new Color(120, 110, 115); // textos secundarios
+    // colores de la app (ahora se leen de Tema)
+    public static final Color CREMA = Tema.CREMA; // fondo
+    public static final Color ROSA = Tema.ROSA; // "dress" del logo y selección
+    public static final Color BURDEOS = Tema.BURDEOS; // "B" del logo, botones y títulos
+    public static final Color LIMA = Tema.LIMA; // detalles
+    public static final Color GRIS_TEXTO = Tema.GRIS_TEXTO; // textos secundarios
 
     private JPanel panelPrendas; // zona central de "Mi armario" donde se muestran las prendas
-    private JList<Prenda> listaPrendas; // lista visible (para saber qué prenda está seleccionada)
+    // Nota: antes aqui habia una lista de prendas, que se cambia por tarjetas de prendas y la prenda que se ve como seleccionada
+    private List<TarjetaPrenda> tarjetasActuales = new ArrayList<>(); // las tarjetas de las prendas que se ven 
+    private Prenda prendaSeleccionada = null; // la prenda marcada con un clic (null = ninguna marcada por defecto)
     private List<Prenda> prendasActuales = new ArrayList<>(); // prendas que se están mostrando (pueden ser todas o solo filtradas)
     private List<Prenda> todasLasPrendas = new ArrayList<>(); // todas las prendas usuario
-    private final GestorPrendas gestorPrendas = new GestorPrendas(); // lógica de editar y eliminar
+    private final GestorPrendas gestorPrendas = new ClientePrendas(SesionUsuario.getUsuarioActual().getEmail()); // prendas por el servidor
     private PanelFiltroCategorias panelFiltro; // filtro de categorias, hay que actualizarlo cuando cambian las prendas para que vea las nuevas categorias
-    private final GestorCategoriasPers gestorCategoriasPers = new GestorCategoriasPers(); // mismo gestor de categorias para el filtro y el detalle
-
+    private PanelBotonesFiltrado panelBotonesFiltrado; // fila de botones de filtrado por tipo, debajo de la barra de arriba
+    private final GestorCategoriasPers gestorCategoriasPers = new ClienteCategorias(SesionUsuario.getUsuarioActual().getEmail()); //categorias por el servidor
     // SPRINT 2 (bonus): desplegable para ordenar por antigüedad - Lau: lo cambio a boton para que cuadre con la estetica
     private final JButton btnOrden = crearBoton("Más recientes"); // el texto es el orden elegido
 
-    // Desplegables de la pestaña Outfits
+    // Componentes de la pestaña Outfits (Creación flexible + Edición + Favoritos)
+    private JTextField txtNombreOutfit = new JTextField();
     private JComboBox<Prenda> cbArriba = new JComboBox<>();
     private JComboBox<Prenda> cbAbajo = new JComboBox<>();
-    private JComboBox<Prenda> cbAccesorios = new JComboBox<>();
+    private JComboBox<Prenda> cbCalzado = new JComboBox<>();
+    private JComboBox<Prenda> cbSelectorAccesorios = new JComboBox<>();
+
+    // Lista visual para soportar VARIOS accesorios
+    private DefaultListModel<Prenda> modeloAccesoriosSeleccionados = new DefaultListModel<>();
+    private JList<Prenda> listaAccesoriosSeleccionados = new JList<>(modeloAccesoriosSeleccionados);
+
+    private JCheckBox chkFavorito = new JCheckBox("Marcar como favorito");
+    private JButton btnGuardarOutfit;
+
+    // Controla si estamos creando (null) o editando un outfit existente
+    private Outfit outfitEnEdicion = null;
 
     private DefaultListModel<Outfit> modeloOutfits = new DefaultListModel<>();
     private JList<Outfit> listaOutfits = new JList<>(modeloOutfits);
+
+    // SPRINT 3 (Cristina): sección de outfits favoritos
+    private final List<Outfit> todosLosOutfits = new ArrayList<>(); // todos los outfits del usuario, sin filtrar
+    private final GestorUsoPrendas gestorUsoPrendas = new GestorUsoPrendas(); //  para saber que prendas no estan en ningun outfit
+    private boolean soloFavoritos = false; // true = la lista solo enseña los favoritos
+    private JButton btnFavoritosOutfits; // botón "Todos / ★ Favoritos" encima de la lista
 
     public JVentana() {
         super("dressB");
         setSize(700, 500);
         setLocationRelativeTo(null); // centrar en la pantalla
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+
+        // PONER ICONO DE DRESSB AL ABRIR LA APP (en vez de lo default de java)
+        Image icono = new ImageIcon(getClass().getResource("/icono_dressB.png")).getImage();
+        setIconImage(icono); // icono de la ventana
+        try {
+            java.awt.Taskbar.getTaskbar().setIconImage(icono); // icono del dock como el icono q hemos puesto
+        } catch (Exception e) {
+            // si hay una excepcion lo dejamos default
+        }
         setLayout(new BorderLayout());
         getContentPane().setBackground(CREMA);
 
@@ -90,22 +135,53 @@ public class JVentana extends JFrame {
         UIManager.put("TabbedPane.focus", CREMA);    // sin recuadro de foco
 
         JTabbedPane pestanas = new JTabbedPane();
+        pestanas.setUI(new BasicTabbedPaneUI() { // creo una ui para poder ir cambiando sus metodos - los pongo como protected para q solo accedan los del mismo paquete accedan - UI
+            @Override
+            protected void installDefaults() { 
+                super.installDefaults(); //pongo defaults y luego cambio
+                tabInsets = new Insets(8, 18, 10, 18); // espacio alrededor del texto
+                selectedTabPadInsets = new Insets(0, 0, 0, 0); // quito que la pestaña activa se "levante" respecto al resto
+                contentBorderInsets = new Insets(0, 0, 0, 0); // sin marco del contenido
+            }
 
-        //PRUEBA, quitar el set ui si queremos volver a lo anterior
-        pestanas.setUI(new BasicTabbedPaneUI() {
-        @Override
-        protected void paintContentBorder(Graphics g, int colocacion, int seleccionada) {
-            // no dibujo el marco alrededor del contenido que no queda estetico
-        }
+            // los metodos de pintar los dejo vacios
+            @Override
+            protected void paintTabBackground(Graphics g, int tabPlacement, int tabIndex, int x, int y, int w, int h, boolean isSelected) {} // sin fondo
+
+            @Override
+            protected void paintTabBorder(Graphics g, int tabPlacement, int tabIndex, int x, int y, int w, int h, boolean isSelected) {} // sin borde
+
+            @Override
+            protected void paintFocusIndicator(Graphics g, int tabPlacement, Rectangle[] rects, int tabIndex, Rectangle iconRect, Rectangle textRect, boolean isSelected) {} // sin recuadro de foco
+
+            @Override
+            protected void paintContentBorder(Graphics g, int tabPlacement, int selectedIndex) {} // sin marco
+
+            @Override // metodo para dibujar las diferentes pestanas
+            protected void paintText(Graphics g, int tabPlacement, Font font, FontMetrics metrics, int tabIndex, String title, Rectangle textRect, boolean isSelected) {
+                Graphics2D g2 = (Graphics2D) g; // para poder suavizar los bordes, g2 da mas opciones
+                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON); // suavizado
+                g2.setFont(font); // usando la font creada en tema
+                if (isSelected) {
+                    g2.setColor(BURDEOS); // la letra de la pestaña activa en burdeos 
+                } else {
+                    g2.setColor(GRIS_TEXTO); // las demas pestañas en gris (mostrando no seleccionada)
+                }
+                g2.drawString(title, textRect.x, textRect.y + metrics.getAscent()); // escribo el nombre de la pestaña dejandole un poco de espacio
+                if (isSelected) {
+                    g2.setColor(ROSA);
+                    g2.fillRoundRect(textRect.x, textRect.y + textRect.height + 4, textRect.width, 3, 3, 3); // rayita rosa debajo para marcarlo
+                }
+            }
         });
 
         pestanas.setBackground(CREMA);
         pestanas.setForeground(BURDEOS);
-        pestanas.setFont(new Font("SansSerif", Font.BOLD, 13));
+        pestanas.setFont(Tema.getInstancia().fuenteTituloSec); // DM Sans normal, más fina que los botones // DM Sans en negrita desde Tema, tamaño 15, antes era la sansSerif
         pestanas.setBorder(BorderFactory.createEmptyBorder(20, 0, 0, 0)); // separo las pestañas de la linea verde
-        pestanas.addTab("Mi armario", crearPanelArmario());
-        pestanas.addTab("Outfits", crearPanelOutfits());
-        pestanas.addTab("Perfil", crearPanelPerfil());
+        pestanas.addTab("MI ARMARIO", crearPanelArmario());
+        pestanas.addTab("OUTFITS", crearPanelOutfits());
+        pestanas.addTab("PERFIL", crearPanelPerfil());
         add(pestanas, BorderLayout.CENTER);
     }
 
@@ -136,8 +212,7 @@ public class JVentana extends JFrame {
         textoLogo.add(lblDress);
         textoLogo.add(lblB);
 
-        JLabel lblLema = new JLabel("Tu armario, a tu manera.");
-        lblLema.setForeground(BURDEOS);
+        JLabel lblLema = Tema.getInstancia().crearEtiqueta("Tu armario, a tu manera.");
         lblLema.setBorder(BorderFactory.createEmptyBorder(0, 28, 0, 0)); // lo alineo con el logo
 
         JPanel panelLogo = new JPanel();
@@ -145,7 +220,7 @@ public class JVentana extends JFrame {
         panelLogo.setBackground(CREMA);
         // intento poner la imagen del logo de la app:
         Image imagenLogo = new ImageIcon(getClass().getResource("/Logo_dressB_.png")).getImage()
-        .getScaledInstance(-1, 56, Image.SCALE_SMOOTH); // la achico para la cabecera
+                .getScaledInstance(-1, 56, Image.SCALE_SMOOTH); // la achico para la cabecera
         JLabel lblImagen = new JLabel(new ImageIcon(imagenLogo));
         JPanel filaLogo = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0)); // imagen a la izquierda del texto
         filaLogo.setBackground(CREMA);
@@ -156,8 +231,7 @@ public class JVentana extends JFrame {
         panelLogo.add(filaLogo);
         panelLogo.add(lblLema);
 
-        JLabel lblSaludo = new JLabel("Hola, " + obtenerEmailUsuario());
-        lblSaludo.setForeground(BURDEOS);
+        JLabel lblSaludo = Tema.getInstancia().crearEtiqueta("Hola, " + obtenerEmailUsuario());
 
         cabecera.add(panelLogo, BorderLayout.WEST);
         cabecera.add(lblSaludo, BorderLayout.EAST);
@@ -172,10 +246,10 @@ public class JVentana extends JFrame {
 
         JPanel panel = new JPanel(new BorderLayout());
         panel.setBackground(CREMA);
-        panel.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
+        panel.setBorder(BorderFactory.createEmptyBorder(10, 20, 10, 10)); // 20 a la izquierda para alinear con la pestaña "Mi armario"
 
         // Barra superior con el botón para añadir prendas (abre el formulario de Añadir Prenda)
-        JPanel barra = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        JPanel barra = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 6)); // misma separación que la fila de filtros
         barra.setBackground(CREMA);
         JButton btnAnadir = crearBoton("+ Añadir prenda");
         btnAnadir.addActionListener(e -> {
@@ -207,6 +281,8 @@ public class JVentana extends JFrame {
         JPopupMenu menuOrden = new JPopupMenu(); // se abre al pulsar el boton
         JMenuItem opcionRecientes = new JMenuItem("Más recientes");
         JMenuItem opcionAntiguas = new JMenuItem("Más antiguas");
+        Tema.getInstancia().estilizarOpcionMenu(opcionRecientes);
+        Tema.getInstancia().estilizarOpcionMenu(opcionAntiguas);
         opcionRecientes.addActionListener(e -> cambiarOrden("Más recientes"));
         opcionAntiguas.addActionListener(e -> cambiarOrden("Más antiguas"));
         menuOrden.add(opcionRecientes);
@@ -214,12 +290,22 @@ public class JVentana extends JFrame {
         btnOrden.addActionListener(e -> menuOrden.show(btnOrden, 0, btnOrden.getHeight()));
         barra.add(btnOrden);
 
-        panel.add(barra, BorderLayout.NORTH);
+        panelBotonesFiltrado = new PanelBotonesFiltrado(panelFiltro); // botones de filtrado
+        JPanel zonaSuperior = new JPanel(new BorderLayout()); // panel auxiliar (para poner la barra verde y los botones de siempre)
+        zonaSuperior.setBackground(CREMA);
+        zonaSuperior.add(barra, BorderLayout.NORTH); // arriba, los botones de siempre
+        zonaSuperior.add(panelBotonesFiltrado, BorderLayout.SOUTH); // debajo los botones de filtros
+        panel.add(zonaSuperior, BorderLayout.NORTH); 
 
         // Zona donde se muestran las prendas
         panelPrendas = new JPanel(new BorderLayout());
         panelPrendas.setBackground(CREMA);
         panel.add(panelPrendas, BorderLayout.CENTER);
+
+        JPanel pie = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 6));
+        pie.setBackground(CREMA);
+        pie.add(Tema.getInstancia().crearLeyendaSinUsar());
+        panel.add(pie, BorderLayout.SOUTH);
 
         // SPRINT 2: se muestran las prendas guardadas del usuario (si no tiene, sale el mensaje de armario vacío)
         mostrarPrendas(todasLasPrendas);
@@ -245,13 +331,14 @@ public class JVentana extends JFrame {
 
     // SPRINT 2 (bonus): ordena todasLasPrendas según lo elegido en el desplegable
     private void aplicarOrden() {
-    if ("Más antiguas".equals(btnOrden.getText())) {
+        if ("Más antiguas".equals(btnOrden.getText())) {
             gestorPrendas.ordenarMasAntiguas(todasLasPrendas);
         } else {
             gestorPrendas.ordenarMasRecientes(todasLasPrendas);
         }
     }
-        // aplica el orden elegido en el menu y refresca la lista
+
+    // aplica el orden elegido en el menu y refresca la lista
     private void cambiarOrden(String orden) {
         btnOrden.setText(orden);
         aplicarOrden();
@@ -260,14 +347,91 @@ public class JVentana extends JFrame {
 
     private void recargarOutfitsDesdeBD() {
         modeloOutfits.clear();
-        GestorOutfits gestor = new GestorOutfits();
-        List<Outfit> guardados = gestor.cargarOutfits(todasLasPrendas);
-        for (Outfit o : guardados) {
+        Usuario usuario = SesionUsuario.getUsuarioLogueado();
+        if (usuario == null) {
+            return;
+        }
+
+        GestorOutfits gestor = new ClienteOutfits();
+        List<Outfit> guardados = gestor.cargarOutfitsUsuario(usuario.getId(), todasLasPrendas);
+        todosLosOutfits.clear();
+        todosLosOutfits.addAll(guardados);
+        mostrarOutfits();
+        refrescarVista();//repinto las tarjetas para que se actualice la marca de "Sin usar"
+    }
+    // Ventana con las fotos del outfit, de arriba abajo: parte de arriba, de abajo, calzado y accesorios
+    private void mostrarImagenesOutfit(Outfit outfit) {
+        JDialog dialog = new JDialog(this, "Outfit: " + outfit.getNombre(), true);
+        dialog.getContentPane().setBackground(CREMA);
+
+        List<Prenda> ordenadas = new ArrayList<>(outfit.getPrendas());
+        ordenadas.sort(Comparator.comparingInt(p -> p.getCategoria().ordinal()));
+
+        JPanel panelFotos = new JPanel(new GridLayout(0, 1, 10, 10));
+        panelFotos.setBackground(CREMA);
+        panelFotos.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
+        for (Prenda prenda : ordenadas) {
+            panelFotos.add(crearLabelFotoPrenda(prenda));
+        }
+
+        JScrollPane scroll = new JScrollPane(panelFotos);
+        scroll.setBorder(null);
+        dialog.add(scroll, BorderLayout.CENTER);
+
+        JButton btnEditar = crearBoton("Editar outfit");
+        btnEditar.addActionListener(e -> {
+            dialog.dispose();
+            cargarOutfitParaEditar(outfit);
+        });
+        JPanel barra = new JPanel();
+        barra.setBackground(CREMA);
+        barra.add(btnEditar);
+        dialog.add(barra, BorderLayout.SOUTH);
+
+        dialog.setSize(320, Math.min(720, 140 + ordenadas.size() * 190));
+        dialog.setLocationRelativeTo(this);
+        dialog.setVisible(true);
+    }
+
+    private JLabel crearLabelFotoPrenda(Prenda prenda) {
+        JLabel lbl = new JLabel(prenda.getNombre(), SwingConstants.CENTER);
+        lbl.setHorizontalTextPosition(SwingConstants.CENTER);
+        lbl.setVerticalTextPosition(SwingConstants.BOTTOM);
+        lbl.setFont(Tema.getInstancia().fuenteNormal);
+        lbl.setForeground(BURDEOS);
+        if (prenda.getRutaFoto() != null && !prenda.getRutaFoto().isEmpty()) {
+            try {
+                ImageIcon original = new ImageIcon(prenda.getRutaFoto());
+                if (original.getIconWidth() > 0) {
+                    double escala = Math.min(150.0 / original.getIconWidth(), 150.0 / original.getIconHeight());
+                    int anchoNuevo = (int) (original.getIconWidth() * escala);
+                    int altoNuevo = (int) (original.getIconHeight() * escala);
+                    Image img = original.getImage().getScaledInstance(anchoNuevo, altoNuevo, Image.SCALE_SMOOTH);
+                    lbl.setIcon(new ImageIcon(img));
+                }
+            } catch (Exception ignored) {
+            }
+        }
+        return lbl;
+    }
+
+    // true si la prenda no esta en ningun outfit guardado (lo usa TarjetaPrenda para marcarla)
+    public boolean estaSinUsar(Prenda prenda) {
+        return gestorUsoPrendas.estaSinUsar(prenda, todosLosOutfits);
+    }
+
+    // SPRINT 3 (Cristina): pinta en la lista todos los outfits o solo los favoritos, según el botón
+    private void mostrarOutfits() {
+        modeloOutfits.clear();
+        List<Outfit> aMostrar = soloFavoritos
+                ? new GestorOutfits().filtrarFavoritos(todosLosOutfits)
+                : todosLosOutfits;
+        for (Outfit o : aMostrar) {
             modeloOutfits.addElement(o);
         }
     }
 
-    // PESTAÑA "CREADOR DE OUTFITS"
+    // PESTAÑA "CREADOR Y EDITOR DE OUTFITS"
     private JPanel crearPanelOutfits() {
         JPanel panel = new JPanel(new BorderLayout());
         panel.setBackground(CREMA);
@@ -275,54 +439,110 @@ public class JVentana extends JFrame {
 
         JPanel barra = new JPanel(new FlowLayout(FlowLayout.LEFT));
         barra.setBackground(CREMA);
-        JLabel lblTitulo = new JLabel("Diseña tu outfit");
-        lblTitulo.setFont(new Font("SansSerif", Font.BOLD, 16));
+
+        JLabel lblTitulo = new JLabel("Diseña o edita tu outfit");
+        lblTitulo.setFont(Tema.getInstancia().crearFuente(Font.BOLD, 16));
         lblTitulo.setForeground(BURDEOS);
         barra.add(lblTitulo);
         panel.add(barra, BorderLayout.NORTH);
 
-        // Cuadrícula central para elegir el nombre y las prendas
-        JPanel panelLienzo = new JPanel(new GridLayout(4, 2, 10, 20));
-        panelLienzo.setBackground(CREMA);
-        panelLienzo.setBorder(BorderFactory.createEmptyBorder(20, 50, 20, 50));
+        // Formulario izquierdo (Nombre, Superior, Inferior, Calzado, Accesorios múltiples y Favorito)
+        JPanel panelFormulario = new JPanel();
+        panelFormulario.setLayout(new BoxLayout(panelFormulario, BoxLayout.Y_AXIS));
+        panelFormulario.setBackground(CREMA);
+        panelFormulario.setBorder(BorderFactory.createEmptyBorder(10, 20, 10, 20));
 
-        panelLienzo.add(new JLabel("Nombre del Look:"));
-        JTextField txtNombre = new JTextField();
-        panelLienzo.add(txtNombre);
+        JPanel gridCampos = new JPanel(new GridLayout(5, 2, 10, 10));
+        gridCampos.setBackground(CREMA);
 
-        panelLienzo.add(new JLabel("Prenda Superior:"));
-        panelLienzo.add(cbArriba);
+        Tema.getInstancia().estilizarCampoTexto(txtNombreOutfit);
+        Tema.getInstancia().estilizarDesplegable(cbArriba);
+        Tema.getInstancia().estilizarDesplegable(cbAbajo);
+        Tema.getInstancia().estilizarDesplegable(cbCalzado);
+        Tema.getInstancia().estilizarDesplegable(cbSelectorAccesorios);
 
-        panelLienzo.add(new JLabel("Prenda Inferior:"));
-        panelLienzo.add(cbAbajo);
+        gridCampos.add(Tema.getInstancia().crearEtiquetaNegrita("Nombre del Look:"));
+        gridCampos.add(txtNombreOutfit);
 
-        panelLienzo.add(new JLabel("Accesorios:")); // Criterio actualizado
-        panelLienzo.add(cbAccesorios);
+        gridCampos.add(Tema.getInstancia().crearEtiquetaNegrita("Prenda Superior (opcional):"));
+        gridCampos.add(cbArriba);
 
-        actualizarDesplegables(); // Carga las opciones iniciales si las hubiera
+        gridCampos.add(Tema.getInstancia().crearEtiquetaNegrita("Prenda Inferior (opcional):"));
+        gridCampos.add(cbAbajo);
 
-        panel.add(panelLienzo, BorderLayout.WEST);
+        gridCampos.add(Tema.getInstancia().crearEtiquetaNegrita("Calzado (opcional):"));
+        gridCampos.add(cbCalzado);
 
-        // 1. Configuramos el panel izquierdo (formulario) para que aparezca bien
-        JPanel panelIzquierdo = new JPanel(new BorderLayout());
-        panelIzquierdo.setBackground(CREMA);
-        panelIzquierdo.add(panelLienzo, BorderLayout.NORTH); // El grid se queda arriba
+        // Selector + botón para ir añadiendo varios accesorios
+        JPanel panelAddAcc = new JPanel(new BorderLayout(5, 0));
+        panelAddAcc.setBackground(CREMA);
+        JButton btnAddAcc = crearBoton("+");
+        btnAddAcc.setToolTipText("Añadir accesorio al outfit");
+        btnAddAcc.addActionListener(e -> {
+            Prenda acc = (Prenda) cbSelectorAccesorios.getSelectedItem();
+            if (acc != null && acc.getId() != -1 && !modeloAccesoriosSeleccionados.contains(acc)) {
+                modeloAccesoriosSeleccionados.addElement(acc);
+            }
+        });
+        panelAddAcc.add(cbSelectorAccesorios, BorderLayout.CENTER);
+        panelAddAcc.add(btnAddAcc, BorderLayout.EAST);
 
-        // 2. Configuramos la lista con un diseño personalizado (nombre + papelera)
+        gridCampos.add(Tema.getInstancia().crearEtiquetaNegrita("Añadir Accesorios:"));
+        gridCampos.add(panelAddAcc);
+
+        panelFormulario.add(gridCampos);
+        panelFormulario.add(Box.createVerticalStrut(8));
+
+        // Lista visual de accesorios añadidos (con doble clic para quitar un accesorio)
+        listaAccesoriosSeleccionados.setVisibleRowCount(3);
+        listaAccesoriosSeleccionados.addMouseListener(new java.awt.event.MouseAdapter() {
+            @Override
+            public void mouseClicked(java.awt.event.MouseEvent e) {
+                if (e.getClickCount() == 2) {
+                    int idx = listaAccesoriosSeleccionados.getSelectedIndex();
+                    if (idx != -1) {
+                        modeloAccesoriosSeleccionados.remove(idx);
+                    }
+                }
+            }
+        });
+        JScrollPane scrollAcc = new JScrollPane(listaAccesoriosSeleccionados);
+        scrollAcc.setBorder(BorderFactory.createTitledBorder(
+                BorderFactory.createLineBorder(ROSA), "Accesorios seleccionados (doble clic para quitar)",
+                javax.swing.border.TitledBorder.LEFT, javax.swing.border.TitledBorder.TOP,
+                Tema.getInstancia().crearFuente(Font.BOLD, 14), BURDEOS));
+        listaAccesoriosSeleccionados.setBackground(CREMA);
+        scrollAcc.getViewport().setBackground(CREMA);
+        panelFormulario.add(scrollAcc);
+
+        panelFormulario.add(Box.createVerticalStrut(8));
+        Tema.getInstancia().estilizarCasilla(chkFavorito);
+        panelFormulario.add(chkFavorito);
+
+        actualizarDesplegables();
+
+        // Lista derecha: Mis Outfits Guardados (clic en papelera borra, doble clic carga para EDITAR)
         listaOutfits.setBackground(CREMA);
         listaOutfits.setCellRenderer(new DefaultListCellRenderer() {
             @Override
             public Component getListCellRendererComponent(JList<?> list, Object value, int index, boolean isSelected, boolean cellHasFocus) {
+                Outfit o = (Outfit) value;
                 JPanel panelFila = new JPanel(new BorderLayout());
                 panelFila.setBackground(isSelected ? ROSA : CREMA);
                 panelFila.setBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, new Color(235, 225, 218)));
 
-                JLabel lblTexto = new JLabel(value.toString());
+                JLabel lblEstrella = new JLabel(o.isFavorito() ? "★" : "☆"); // SPRINT 3: clic en la estrella para marcar o desmarcar
+                lblEstrella.setFont(new Font("Segoe UI Symbol", Font.PLAIN, 16));
+                lblEstrella.setForeground(BURDEOS);
+                lblEstrella.setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 0));
+                panelFila.add(lblEstrella, BorderLayout.WEST);
+
+                JLabel lblTexto = new JLabel(o.toString());
                 lblTexto.setForeground(BURDEOS);
-                lblTexto.setFont(new Font("SansSerif", Font.PLAIN, 14));
+                lblTexto.setFont(Tema.getInstancia().fuenteNormal);
                 lblTexto.setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 8));
 
-                JLabel lblPapelera = new JLabel("🗑️"); // Emoticono de papelera
+                JLabel lblPapelera = new JLabel("🗑️");
                 lblPapelera.setFont(new Font("Segoe UI Emoji", Font.PLAIN, 16));
                 lblPapelera.setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 15));
                 lblPapelera.setCursor(new Cursor(Cursor.HAND_CURSOR));
@@ -333,7 +553,6 @@ public class JVentana extends JFrame {
             }
         });
 
-        // Listener para detectar si se hace clic en la papelera o doble clic en la fila
         listaOutfits.addMouseListener(new java.awt.event.MouseAdapter() {
             @Override
             public void mouseClicked(java.awt.event.MouseEvent e) {
@@ -341,218 +560,218 @@ public class JVentana extends JFrame {
                 if (index != -1) {
                     Outfit outfitSeleccionado = modeloOutfits.getElementAt(index);
 
-                    // Si el clic está en los últimos 40 píxeles de la derecha (donde está la papelera)
+                    // Borrar si pulsa la papelera
                     if (e.getX() > listaOutfits.getWidth() - 40) {
-                        int confirmar = JOptionPane.showConfirmDialog(JVentana.this,
-                                "¿Estás seguro de que quieres borrar el look '" + outfitSeleccionado.getNombre() + "'?",
-                                "Confirmar borrado", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
-
-                        if (confirmar == JOptionPane.YES_OPTION) {
-                            GestorOutfits gestor = new GestorOutfits();
-                            if (gestor.eliminarOutfit(outfitSeleccionado.getNombre())) {
-                                modeloOutfits.remove(index); // Lo borra visualmente
-                            } else {
-                                JOptionPane.showMessageDialog(JVentana.this, "Error al borrar el outfit en la base de datos.", "Error", JOptionPane.ERROR_MESSAGE);
+                        if (Tema.getInstancia().confirmar(JVentana.this,
+                                "¿Borrar el look '" + outfitSeleccionado.getNombre() + "'?", "Confirmar borrado")) {
+                            GestorOutfits gestor = new ClienteOutfits();
+                            if (gestor.eliminarOutfit(outfitSeleccionado.getId())) {
+                                modeloOutfits.remove(index);
+                                if (outfitEnEdicion != null && outfitEnEdicion.getId() == outfitSeleccionado.getId()) {
+                                    limpiarFormularioOutfit();
+                                }
                             }
                         }
-                        return; // Salimos para que no intente abrir las fotos tras borrar
+                        return;
                     }
 
-                    // Si hace doble clic en la fila (y no en la papelera)
-                    if (e.getClickCount() == 2 && outfitSeleccionado.getPrendas().size() >= 2) {
+                    // SPRINT 3 (Cristina): clic en la estrella (a la izquierda) para marcar o desmarcar como favorito
+                    if (e.getX() < 30 && e.getClickCount() == 1) {
+                        GestorOutfits gestor = new ClienteOutfits();
+                        if (gestor.cambiarFavorito(outfitSeleccionado)) {
+                            mostrarOutfits(); // si estoy viendo solo favoritos y lo desmarco, desaparece de la lista
+                        } else {
+                            Tema.getInstancia().mostrarAviso(JVentana.this, "No se ha podido guardar el favorito en la base de datos.", "Error", JOptionPane.ERROR_MESSAGE);
+                        }
+                        return;
+                    }
+
+                    // Doble clic: ver las prendas del outfit con sus fotos
+                    if (e.getClickCount() == 2) {
                         mostrarImagenesOutfit(outfitSeleccionado);
                     }
                 }
             }
         });
 
-        JScrollPane scrollOutfits = new JScrollPane(listaOutfits);
-        scrollOutfits.setBorder(BorderFactory.createTitledBorder(
-                BorderFactory.createLineBorder(ROSA), "Mis Outfits Guardados",
+        JScrollPane scrollOutfits = new JScrollPane(listaOutfits);        scrollOutfits.setBorder(BorderFactory.createTitledBorder(
+                BorderFactory.createLineBorder(ROSA), "Mis Outfits (doble clic: ver prendas)",
                 javax.swing.border.TitledBorder.LEFT, javax.swing.border.TitledBorder.TOP,
-                new Font("SansSerif", Font.BOLD, 14), BURDEOS));
+
+        Tema.getInstancia().crearFuente(Font.BOLD, 14), BURDEOS));
+        
         scrollOutfits.getViewport().setBackground(CREMA);
-        scrollOutfits.setPreferredSize(new java.awt.Dimension(250, 0)); // Anchura fija mínima para que no se aplaste
+        scrollOutfits.setPreferredSize(new java.awt.Dimension(400, 0));
+        scrollOutfits.setHorizontalScrollBarPolicy(JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
 
-        // 3. Juntamos izquierda y derecha en un panel dividido
-        JPanel panelCentralDividido = new JPanel(new BorderLayout(20, 0));
+        JPanel panelCentralDividido = new JPanel(new BorderLayout(15, 0));
         panelCentralDividido.setBackground(CREMA);
-        panelCentralDividido.add(panelIzquierdo, BorderLayout.CENTER); // Formulario usa el espacio disponible
-        panelCentralDividido.add(scrollOutfits, BorderLayout.EAST);   // Lista fija a la derecha
-
+        panelCentralDividido.add(panelFormulario, BorderLayout.CENTER);
+        // SPRINT 3 (Cristina): botón para ver todos los outfits o solo los favoritos, encima de la lista
+        btnFavoritosOutfits = crearBoton("Ver: Todos");
+        btnFavoritosOutfits.setToolTipText("Mostrar todos los outfits o solo los favoritos");
+        btnFavoritosOutfits.addActionListener(e -> {
+            soloFavoritos = !soloFavoritos;
+            btnFavoritosOutfits.setText(soloFavoritos ? "Ver: ★ Favoritos" : "Ver: Todos");
+            mostrarOutfits();
+        });
+        JPanel panelListaOutfits = new JPanel(new BorderLayout(0, 6));
+        panelListaOutfits.setBackground(CREMA);
+        panelListaOutfits.add(btnFavoritosOutfits, BorderLayout.NORTH);
+        panelListaOutfits.add(scrollOutfits, BorderLayout.CENTER);
+        panelCentralDividido.add(panelListaOutfits, BorderLayout.EAST);
         panel.add(panelCentralDividido, BorderLayout.CENTER);
 
-        // 4. Barra inferior con botón de guardado
+        // Barra inferior: Guardar / Guardar Cambios + Cancelar edición
         JPanel barraInferior = new JPanel(new FlowLayout(FlowLayout.CENTER));
         barraInferior.setBackground(CREMA);
-        JButton btnGuardar = crearBoton("Guardar Outfit");
+        btnGuardarOutfit = crearBoton("Guardar Outfit");
+        JButton btnLimpiar = crearBoton("Nuevo / Limpiar");
 
-        btnGuardar.addActionListener(e -> {
-            String nombre = txtNombre.getText().trim();
-            Prenda arriba = (Prenda) cbArriba.getSelectedItem();
-            Prenda abajo = (Prenda) cbAbajo.getSelectedItem();
-            Prenda accesorios = (Prenda) cbAccesorios.getSelectedItem();
+        btnLimpiar.addActionListener(e -> limpiarFormularioOutfit());
 
-            if (nombre.isEmpty() || arriba == null || abajo == null || arriba.getId() == -1 || abajo.getId() == -1) {
-                JOptionPane.showMessageDialog(this, "Por favor, asigna un nombre y selecciona al menos prenda superior e inferior.", "Aviso", JOptionPane.WARNING_MESSAGE);
-                return;
-            }
-            if (arriba.getId() == abajo.getId()) {
-                JOptionPane.showMessageDialog(this, "No puedes repetir la misma prenda arriba y abajo.", "Prendas duplicadas", JOptionPane.WARNING_MESSAGE);
+        btnGuardarOutfit.addActionListener(e -> {
+            Usuario usuario = SesionUsuario.getUsuarioLogueado();
+            if (usuario == null) {
+                Tema.getInstancia().mostrarAviso(this, "Debes iniciar sesión para guardar outfits.",
+                        "Aviso", JOptionPane.INFORMATION_MESSAGE);
                 return;
             }
 
-            // Confirmación antes de crear
-            int confirmacion = JOptionPane.showConfirmDialog(this,
-                    "¿Estás seguro de que quieres crear este outfit?",
-                    "Confirmar creación",
-                    JOptionPane.YES_NO_OPTION);
-
-            if (confirmacion != JOptionPane.YES_OPTION) {
-                return; // Si el usuario elige "No", cancelamos el guardado
+            String nombre = txtNombreOutfit.getText().trim();
+            if (nombre.isEmpty()) {
+                Tema.getInstancia().mostrarAviso(this, "Por favor, escribe un nombre para el look.",
+                        "Aviso", JOptionPane.WARNING_MESSAGE);
+                return;
             }
 
-            List<Prenda> prendasSeleccionadas = new ArrayList<>();
-            prendasSeleccionadas.add(arriba);
-            prendasSeleccionadas.add(abajo);
+            Prenda arriba = obtenerPrendaReal(cbArriba);
+            Prenda abajo = obtenerPrendaReal(cbAbajo);
+            Prenda calzado = obtenerPrendaReal(cbCalzado);
 
-            if (accesorios != null && accesorios.getId() != -1) {
-                if (accesorios.getId() == arriba.getId() || accesorios.getId() == abajo.getId()) {
-                    JOptionPane.showMessageDialog(this, "El accesorio no puede ser igual a las prendas principales.", "Prendas duplicadas", JOptionPane.WARNING_MESSAGE);
-                    return;
+            List<Prenda> accesorios = new ArrayList<>();
+            for (int i = 0; i < modeloAccesoriosSeleccionados.size(); i++) {
+                accesorios.add(modeloAccesoriosSeleccionados.getElementAt(i));
+            }
+
+            // Reutilizamos outfitEnEdicion si existe, o creamos uno nuevo
+            Outfit outfitAGuardar = (outfitEnEdicion != null) ? outfitEnEdicion : new Outfit();
+            outfitAGuardar.setNombre(nombre);
+            outfitAGuardar.setFavorito(chkFavorito.isSelected());
+            outfitAGuardar.setUsuarioId(usuario.getId()); // Propietario actual
+
+            try {
+                GestorOutfits gestor = new ClienteOutfits();
+                System.out.println("DEBUG OUTFIT -> Arriba: " + arriba + " | Abajo: " + abajo + " | Calzado: " + calzado + " | Acc: " + accesorios.size());
+                if (gestor.validarYGuardarOutfit(outfitAGuardar, arriba, abajo, calzado, accesorios)) {
+                    Tema.getInstancia().mostrarAviso(this,
+                            outfitEnEdicion == null ? "¡Outfit creado con éxito!" : "¡Outfit actualizado con éxito!",
+                            "Outfit", JOptionPane.INFORMATION_MESSAGE);
+                    limpiarFormularioOutfit();
+                    recargarOutfitsDesdeBD();
+                } else {
+                    Tema.getInstancia().mostrarAviso(this,
+                            "Selecciona al menos una prenda para guardar el outfit.",
+                            "Outfit vacío", JOptionPane.WARNING_MESSAGE);
                 }
-                prendasSeleccionadas.add(accesorios);
-            }
-
-            Outfit nuevoOutfit = new Outfit(nombre, prendasSeleccionadas);
-            GestorOutfits gestor = new GestorOutfits();
-
-            if (gestor.guardarNuevoOutfit(nombre, prendasSeleccionadas)) {
-                JOptionPane.showMessageDialog(this, "¡Outfit guardado con éxito!");
-                txtNombre.setText("");
-                cbAccesorios.setSelectedIndex(0);
-
-                // Añadimos el objeto Outfit real a la lista
-                modeloOutfits.addElement(nuevoOutfit);
-            } else {
-                JOptionPane.showMessageDialog(this, "Error al guardar el outfit en la base de datos.", "Error", JOptionPane.ERROR_MESSAGE);
+            } catch (IllegalArgumentException ex) {
+                // Muestra el error de validación de categoría (ej. falda en accesorio)
+                Tema.getInstancia().mostrarAviso(this, ex.getMessage(),
+                        "Categoría incorrecta", JOptionPane.ERROR_MESSAGE);
             }
         });
 
-        barraInferior.add(btnGuardar);
+        barraInferior.add(btnGuardarOutfit);
+        barraInferior.add(btnLimpiar);
+        // outfit aleatorio
+        JButton btnAleatorio = crearBoton("Outfit Aleatorio");
+        btnAleatorio.addActionListener(e ->
+                new DialogoOutfitAleatorio(this, todasLasPrendas, new GeneradorAleatorio(), this::recargarOutfitsDesdeBD).setVisible(true));
+        barraInferior.add(btnAleatorio);
         panel.add(barraInferior, BorderLayout.SOUTH);
 
         recargarOutfitsDesdeBD();
         return panel;
     }
 
-    // Muestra una ventana emergente dinámica (2 o 3 prendas)
-    private void mostrarImagenesOutfit(Outfit outfit) {
-        JDialog dialog = new JDialog(this, "Outfit: " + outfit.getNombre(), true);
-        dialog.setSize(300, 650); // Un poco más alta para que quepan 3 elementos
-        dialog.setLocationRelativeTo(this);
-        dialog.getContentPane().setBackground(CREMA);
+    // Carga los datos de un outfit existente en el formulario para editarlo
+    public void cargarOutfitParaEditar(Outfit outfit) {
+        limpiarFormularioOutfit();
+        this.outfitEnEdicion = outfit;
+        txtNombreOutfit.setText(outfit.getNombre());
+        chkFavorito.setSelected(outfit.isFavorito());
 
-        // 3 filas: Arriba, Abajo, Accesorio (o botón)
-        JPanel panelFotos = new JPanel(new GridLayout(3, 1, 10, 10));
-        panelFotos.setBackground(CREMA);
-        panelFotos.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
-
-        // 1. Prenda Superior
-        panelFotos.add(crearLabelFotoPrenda(outfit.getPrendas().get(0)));
-
-        // 2. Prenda Inferior
-        panelFotos.add(crearLabelFotoPrenda(outfit.getPrendas().get(1)));
-
-        // 3. Accesorio o Botón
-        if (outfit.getPrendas().size() > 2) {
-            // Tiene accesorio, mostramos su foto
-            panelFotos.add(crearLabelFotoPrenda(outfit.getPrendas().get(2)));
-        } else {
-            // No tiene accesorio, mostramos el botón centrado
-            JButton btnAnadirAccesorio = crearBoton("+ Añadir accesorio");
-            JPanel panelBtn = new JPanel(new java.awt.GridBagLayout()); // Centra el botón
-            panelBtn.setBackground(CREMA);
-            panelBtn.add(btnAnadirAccesorio);
-
-            // Lógica por si el usuario decide añadirlo ahora
-            btnAnadirAccesorio.addActionListener(e -> {
-                JComboBox<Prenda> combo = new JComboBox<>();
-                // Rellenar con las prendas del armario (saltando la opción 0 que es "Ninguno")
-                for (int i = 1; i < cbAccesorios.getItemCount(); i++) {
-                    combo.addItem(cbAccesorios.getItemAt(i));
-                }
-
-                int opcion = JOptionPane.showConfirmDialog(dialog, combo, "Elige tu accesorio", JOptionPane.OK_CANCEL_OPTION);
-                if (opcion == JOptionPane.OK_OPTION) {
-                    Prenda nuevoAccesorio = (Prenda) combo.getSelectedItem();
-                    if (nuevoAccesorio != null) {
-                        outfit.getPrendas().add(nuevoAccesorio); // Lo añadimos visualmente
-
-                        // --- NUEVO: Guardado automático en base de datos ---
-                        GestorOutfits gestorOutfits = new GestorOutfits();
-                        gestorOutfits.anadirAccesorioAOutfit(outfit.getNombre(), nuevoAccesorio.getId());
-                        // ---------------------------------------------------
-
-                        dialog.dispose();
-                        mostrarImagenesOutfit(outfit);
-                        // (Hemos eliminado el JOptionPane temporal que salía antes)
-                    }
-                }
-            });
-            panelFotos.add(panelBtn);
+        for (Prenda p : outfit.getPrendas()) {
+            String tipo = p.getTipo() != null ? p.getTipo().toLowerCase() : "";
+            if (tipo.matches(".*(arriba|superior|camiseta|camisa|jersey|sudadera|top|chaqueta|abrigo).*")) {
+                cbArriba.setSelectedItem(p);
+            } else if (tipo.matches(".*(abajo|inferior|pantalón|pantalon|falda|vaqueros|short|bermudas).*")) {
+                cbAbajo.setSelectedItem(p);
+            } else if (tipo.matches(".*(calzado|zapatos|zapatillas|botas|sandalias|tacones).*")) {
+                cbCalzado.setSelectedItem(p);
+            } else {
+                modeloAccesoriosSeleccionados.addElement(p);
+            }
         }
-
-        // Metemos el panel en un Scroll por si la pantalla es muy pequeña
-        JScrollPane scroll = new JScrollPane(panelFotos);
-        scroll.setBorder(null);
-        dialog.add(scroll);
-        dialog.setVisible(true);
+        btnGuardarOutfit.setText("Guardar Cambios");
     }
 
-    // Metodo auxiliar para generar la imagen de forma limpia
-    private JLabel crearLabelFotoPrenda(Prenda prenda) {
-        JLabel lbl = new JLabel(prenda.getNombre(), SwingConstants.CENTER);
-        lbl.setHorizontalTextPosition(JLabel.CENTER);
-        lbl.setVerticalTextPosition(JLabel.BOTTOM);
-        if (prenda.getRutaFoto() != null && !prenda.getRutaFoto().isEmpty()) {
-            try {
-                Image img = new ImageIcon(prenda.getRutaFoto()).getImage().getScaledInstance(150, 150, Image.SCALE_SMOOTH);
-                lbl.setIcon(new ImageIcon(img));
-            } catch (Exception ignored) {} // Si no tiene foto, solo sale el texto
-        }
-        return lbl;
+    private void limpiarFormularioOutfit() {
+        this.outfitEnEdicion = null;
+        txtNombreOutfit.setText("");
+        chkFavorito.setSelected(false);
+        if (cbArriba.getItemCount() > 0) cbArriba.setSelectedIndex(0);
+        if (cbAbajo.getItemCount() > 0) cbAbajo.setSelectedIndex(0);
+        if (cbCalzado.getItemCount() > 0) cbCalzado.setSelectedIndex(0);
+        if (cbSelectorAccesorios.getItemCount() > 0) cbSelectorAccesorios.setSelectedIndex(0);
+        modeloAccesoriosSeleccionados.clear();
+        if (btnGuardarOutfit != null) btnGuardarOutfit.setText("Guardar Outfit");
     }
 
-    // Actualiza los desplegables de outfits con los datos actuales
+    private Prenda obtenerPrendaReal(JComboBox<Prenda> combo) {
+        Prenda p = (Prenda) combo.getSelectedItem();
+        if (p == null || p.getId() == -999 || "-- Ninguna --".equals(p.getNombre())) {
+            return null;
+        }
+        return p;
+    }
+
+    // Actualiza los desplegables incluyendo la opción "-- Ninguna --" para que sean opcionales
     public void actualizarDesplegables() {
         cbArriba.removeAllItems();
         cbAbajo.removeAllItems();
-        cbAccesorios.removeAllItems();
+        cbCalzado.removeAllItems();
+        cbSelectorAccesorios.removeAllItems();
 
-        // Crea una prenda ficticia que represente "Ninguno"
-        Prenda sinAccesorio = new Prenda();
-        sinAccesorio.setId(-1);
-        sinAccesorio.setNombre("Ninguno");
-        cbAccesorios.addItem(sinAccesorio);
+        Prenda ninguna = new Prenda();
+        ninguna.setId(-999);
+        ninguna.setNombre("-- Ninguna --");
+
+        cbArriba.addItem(ninguna);
+        cbAbajo.addItem(ninguna);
+        cbCalzado.addItem(ninguna);
+        cbSelectorAccesorios.addItem(ninguna);
 
         for (Prenda p : todasLasPrendas) {
             cbArriba.addItem(p);
             cbAbajo.addItem(p);
-            cbAccesorios.addItem(p);
+            cbCalzado.addItem(p);
+            cbSelectorAccesorios.addItem(p);
         }
     }
 
-    // se llama desde el detalle cuando cambian las categorias de una prenda o se crea una categoria nueva, le manndo refrescar los filtrados y prendas visibles
+
+    // se llama desde el detalle cuando cambian las categorias de una prenda o se crea una categoria nueva, le mando refrescar los filtrados y prendas visibles
     private void refrescarVista() {
         panelFiltro.actualizarPrendas(todasLasPrendas); // reaplico filtros y actualizo el menu con los datos de ahora
     }
 
-
     // Muestra en "Mi armario" la lista de prendas que se le pase.
     public void mostrarPrendas(List<Prenda> prendas) {
+        panelBotonesFiltrado.actualizar(todasLasPrendas); // repinto los botones con los numeros y el filtro activo 
         prendasActuales = new ArrayList<>(prendas); // guardamos la lista para poder editar y eliminar
-        listaPrendas = null;
+        prendaSeleccionada = null; // al repintar no esta nada marcado
+        tarjetasActuales.clear(); // vacio las tarjetas
         panelPrendas.removeAll();
 
         if (prendas.isEmpty()) {
@@ -563,49 +782,30 @@ public class JVentana extends JFrame {
                 textoVacio = "Ninguna prenda cumple los filtros activos. Prueba a quitar alguno.";
             }
             JLabel lblVacio = new JLabel(textoVacio, SwingConstants.CENTER);
-            lblVacio.setFont(new Font("SansSerif", Font.ITALIC, 14));
+            lblVacio.setFont(Tema.getInstancia().fuenteNormal);
             lblVacio.setForeground(GRIS_TEXTO);
             panelPrendas.add(lblVacio, BorderLayout.CENTER);
         } else {
-            DefaultListModel<Prenda> modelo = new DefaultListModel<>();
-            for (Prenda prenda : prendas) {
-                modelo.addElement(prenda);
-            }
-            JList<Prenda> lista = new JList<>(modelo);
-            lista.setFont(new Font("SansSerif", Font.PLAIN, 14));
-            lista.setFixedCellHeight(36); // filas un poco mas altas
-            lista.setBackground(CREMA); // fondo beige
-            lista.setForeground(BURDEOS); // texto burdeos
-            lista.setSelectionBackground(ROSA);
-            lista.setSelectionForeground(BURDEOS);
-            lista.setCellRenderer(new DefaultListCellRenderer() {
-                @Override
-                public Component getListCellRendererComponent(JList<?> lista, Object valor, int posicion, boolean seleccionada, boolean conFoco) {
-                    JLabel fila = (JLabel) super.getListCellRendererComponent(lista, valor, posicion, seleccionada, conFoco);
-                    fila.setBorder(BorderFactory.createCompoundBorder(
-                            BorderFactory.createMatteBorder(0, 0, 1, 0, new Color(235, 225, 218)), // separador fino
-                            BorderFactory.createEmptyBorder(0, 12, 0, 12))); // margen lateral
-                    return fila;
-                }
-            });
 
-            listaPrendas = lista;
-            // Se añade un MouseListener a la lista del catálogo para abrir la ventana emergente al hacer doble clic sobre una prenda.
-            listaPrendas.addMouseListener(new java.awt.event.MouseAdapter() {
-                @Override
-                public void mouseClicked(java.awt.event.MouseEvent e) {
-                    if (e.getClickCount() == 2) {
-                        Prenda prendaSeleccionada = listaPrendas.getSelectedValue();
-                        if (prendaSeleccionada != null) {
-                            new VentanaDetallePrenda(prendaSeleccionada, gestorCategoriasPers, JVentana.this::refrescarVista).setVisible(true); // paso el gestor compartido y el aviso para refrescar
-                        }
-                    }
-                }
-            });
-            JScrollPane scrollLista = new JScrollPane(lista);
-            scrollLista.getViewport().setBackground(CREMA); // fondo de la zona vacia igual que el resto
-            scrollLista.setBorder(BorderFactory.createEmptyBorder()); // quito el marco gris para que quede más estetico
-            panelPrendas.add(scrollLista, BorderLayout.CENTER);
+        JPanel cuadricula = new JPanel(new GridLayout(0, 4, 12, 12)); // 4 columnas por defecto, filas en funcion de prendas
+            cuadricula.setBackground(CREMA);
+            cuadricula.setBorder(BorderFactory.createEmptyBorder(12, 8, 12, 8)); // borde alrededor, 8 a los lados para alinear con los botones
+            for (Prenda prenda : prendas) { // por cada prenda voy a crear una tarjeta con su foto
+                TarjetaPrenda tarjeta = new TarjetaPrenda(prenda, this); // una tarjeta por prenda del bucle
+                tarjetasActuales.add(tarjeta); // guardo la tarjeta para poder verla, ver info...hacer mas cosas con ella
+                cuadricula.add(tarjeta);
+            }
+            JPanel contenedor = new JPanel(new BorderLayout()); // panel aux, para que las tarjetas no se estiren al ancho y alto de la ventana sino se queden dentro del panel
+            contenedor.setBackground(CREMA);
+            contenedor.add(cuadricula, BorderLayout.NORTH);
+            // pongo la barra de scroll dentro de donde esta la cuadricula de las prendas, le mete la cuadricula (esta en el contenedor)
+            JScrollPane scrollTarjetas = new JScrollPane(contenedor);
+            scrollTarjetas.getViewport().setBackground(CREMA); // le pongo un fondito color crema en la parte q sobra espacio
+            scrollTarjetas.setBorder(BorderFactory.createEmptyBorder());
+            scrollTarjetas.getVerticalScrollBar().setUnitIncrement(16); // scroll suave (solo 16 pixeles, se mueve poco y lento, no de una incomodo)
+
+            panelPrendas.add(scrollTarjetas, BorderLayout.CENTER); //pongo la cuadricula en el centro
+
         }
 
         panelPrendas.revalidate();
@@ -615,28 +815,41 @@ public class JVentana extends JFrame {
     // Añade una nueva prenda al armario y refresca la vista en texto
     // SPRINT 2: la prenda se guarda en la BD a nombre del usuario activo y se recarga la lista
     // (así cada prenda tiene su id y fecha reales de la BD).
-    public void agregarPrenda(Prenda nuevaPrenda) {
+    public boolean agregarPrenda(Prenda nuevaPrenda) { // lo cambio a boolean para que si no va no te salga el mensaje de "prenda añadida con exito" (bug anterior al ser void)
         if (!gestorPrendas.guardarPrenda(nuevaPrenda)) {
-            JOptionPane.showMessageDialog(this,
-                    "No se ha podido guardar la prenda en la base de datos.",
-                    "Error", JOptionPane.ERROR_MESSAGE);
-            return;
+            Tema.getInstancia().mostrarAviso(this, "No se ha podido guardar la prenda en la base de datos.", "Error", JOptionPane.ERROR_MESSAGE);
+            return false;
         }
         recargarPrendasDesdeBD();
         mostrarPrendas(todasLasPrendas);
         actualizarDesplegables(); // Se actualizan los desplegables
         panelFiltro.actualizarPrendas(todasLasPrendas); // actualizar el filtro con la nueva prenda
+        return true;
     }
 
-    // EDITAR Y ELIMINAR PRENDAS
+    // SELECCIONAR, EDITAR Y ELIMINAR PRENDAS
+
+    // Lo llama al hacer clic a una tarjeta, coge la prenda y marca el borde
+    public void seleccionarPrenda(Prenda prenda) {
+        prendaSeleccionada = prenda;
+        for (int i = 0; i < tarjetasActuales.size(); i++) { // busca la prenda que hemos marcado y solo dibujamos el borde de la seleccionada
+            boolean esLaMarcada = (prendasActuales.get(i) == prenda); // si la marcada es por la que va el bucle bool es true
+            tarjetasActuales.get(i).setSeleccionada(esLaMarcada); 
+        }
+    }
+
+    // Lo llama al hacer clic a una tarjeta, coge la prenda y enseña el panel con su informacion en detalle
+    public void abrirDetallePrenda(Prenda prenda) {
+        new VentanaDetallePrenda(prenda, gestorCategoriasPers, JVentana.this::refrescarVista).setVisible(true);
+    }
 
     // Devuelve la prenda seleccionada, o null (con un aviso) si no hay ninguna
     private Prenda obtenerPrendaSeleccionada() {
-        if (listaPrendas == null || listaPrendas.getSelectedValue() == null) {
-            JOptionPane.showMessageDialog(this, "Selecciona primero una prenda de tu armario.");
+        if (prendaSeleccionada == null) { // nadie ha hecho click en ninguna prenda
+            Tema.getInstancia().mostrarAviso(this, "Selecciona primero una prenda de tu armario.", "Aviso", JOptionPane.INFORMATION_MESSAGE);
             return null;
         }
-        return listaPrendas.getSelectedValue();
+        return prendaSeleccionada;
     }
 
     // Elimina la prenda seleccionada, pidiendo confirmación antes
@@ -645,15 +858,10 @@ public class JVentana extends JFrame {
         if (prenda == null) {
             return;
         }
-        int respuesta = JOptionPane.showConfirmDialog(this,
-                "¿Seguro que quieres eliminar \"" + prenda.getNombre() + "\"?",
-                "Confirmar eliminación", JOptionPane.YES_NO_OPTION);
-        if (respuesta == JOptionPane.YES_OPTION) {
+        if (Tema.getInstancia().confirmar(this, "¿Seguro que quieres eliminar \"" + prenda.getNombre() + "\"?", "Confirmar eliminación")) {
             // SPRINT 2: se borra también de la base de datos
             if (!gestorPrendas.eliminarPrendaGuardada(todasLasPrendas, prenda.getId())) {
-                JOptionPane.showMessageDialog(this,
-                        "No se ha podido eliminar la prenda de la base de datos.",
-                        "Error", JOptionPane.ERROR_MESSAGE);
+                Tema.getInstancia().mostrarAviso(this, "No se ha podido eliminar la prenda de la base de datos.", "Error", JOptionPane.ERROR_MESSAGE);
                 return;
             }
             mostrarPrendas(todasLasPrendas); // refrescar la lista
@@ -662,19 +870,42 @@ public class JVentana extends JFrame {
         }
     }
 
-    // Permite cambiar el nombre, el tipo y el color y la foto de la prenda seleccionada
+    public List<String> getCategoriasPersonalizadas() {
+        return gestorCategoriasPers.getCategoriasBorrables();
+    }
+
     private void editarPrendaSeleccionada() {
         Prenda prenda = obtenerPrendaSeleccionada();
         if (prenda == null) {
             return;
         }
         JTextField txtNombre = new JTextField(prenda.getNombre());
-        JTextField txtTipo = new JTextField(prenda.getTipo());
+        JTextField txtDescripcion = new JTextField(prenda.getDescripcion());
+        JComboBox<TipoPrenda> cbTipo = new JComboBox<>(TipoPrenda.values());
+        Tema.getInstancia().estilizarDesplegable(cbTipo); 
+        cbTipo.setSelectedItem(prenda.getTipoPrenda());
+        JComboBox<EstiloPrenda> cbEstilo = new JComboBox<>(EstiloPrenda.values());
+        Tema.getInstancia().estilizarDesplegable(cbEstilo);
+        cbEstilo.setSelectedItem(prenda.getEstiloPrenda());
         JTextField txtColor = new JTextField(prenda.getColor());
+        JTextField txtMarca = new JTextField(prenda.getMarca());
+
+        Tema.getInstancia().estilizarCampoTexto(txtNombre);
+        Tema.getInstancia().estilizarCampoTexto(txtDescripcion);
+        Tema.getInstancia().estilizarCampoTexto(txtColor);
+        Tema.getInstancia().estilizarCampoTexto(txtMarca);
+
+        JComboBox<Temporada> cbTemporada = new JComboBox<>(Temporada.values());
+        Tema.getInstancia().estilizarDesplegable(cbTemporada);
+        cbTemporada.setSelectedItem(prenda.getTemporadaPrenda());
+        JCheckBox chkAccesorio = new JCheckBox("Se puede usar como accesorio", prenda.isUsableComoAccesorio());
+        Tema.getInstancia().estilizarCasilla(chkAccesorio);
+        SelectorCategorias selectorCategorias = new SelectorCategorias(
+                getCategoriasPersonalizadas(), prenda.getCategoriasPersonalizadas());
         // Foto: se guarda en un array para poder cambiarla desde el botón
         String[] rutaFoto = {prenda.getRutaFoto()};
-        JLabel lblFoto = new JLabel(SelectorFoto.nombreArchivo(rutaFoto[0]));
-        JButton btnFoto = new JButton("Cambiar foto...");
+        JLabel lblFoto = Tema.getInstancia().crearEtiqueta(SelectorFoto.nombreArchivo(rutaFoto[0])); 
+        JButton btnFoto = crearBoton("Cambiar foto..."); 
         btnFoto.addActionListener(e -> {
             String ruta = SelectorFoto.elegirFoto(this);
             if (ruta != null) {
@@ -683,29 +914,60 @@ public class JVentana extends JFrame {
             }
         });
         JPanel panelFoto = new JPanel(new BorderLayout(5, 0));
+        panelFoto.setBackground(CREMA);
         panelFoto.add(btnFoto, BorderLayout.WEST);
         panelFoto.add(lblFoto, BorderLayout.CENTER);
 
-        JPanel formulario = new JPanel(new GridLayout(4, 2, 8, 8));
-        formulario.add(new JLabel("Nombre:")); formulario.add(txtNombre);
-        formulario.add(new JLabel("Tipo:"));   formulario.add(txtTipo);
-        formulario.add(new JLabel("Color:"));  formulario.add(txtColor);
-        formulario.add(new JLabel("Foto:"));   formulario.add(panelFoto);
+        Tema tema = Tema.getInstancia(); // llamo la instancia de tema
+        JPanel campos = new JPanel(new GridLayout(9, 2, 8, 8));
+        campos.setBackground(CREMA); 
+        campos.add(tema.crearEtiquetaNegrita("Nombre:"));      campos.add(txtNombre);
+        campos.add(tema.crearEtiquetaNegrita("Descripción:")); campos.add(txtDescripcion);
+        campos.add(tema.crearEtiquetaNegrita("Tipo:"));        campos.add(cbTipo);
+        campos.add(tema.crearEtiquetaNegrita("Estilo:"));      campos.add(cbEstilo);
+        campos.add(tema.crearEtiquetaNegrita("Color:"));       campos.add(txtColor);
+        campos.add(tema.crearEtiquetaNegrita("Marca:"));       campos.add(txtMarca);
+        campos.add(tema.crearEtiquetaNegrita("Temporada:"));   campos.add(cbTemporada);
+        campos.add(tema.crearEtiquetaNegrita("Accesorio:"));   campos.add(chkAccesorio);
+        campos.add(tema.crearEtiquetaNegrita("Foto:"));        campos.add(panelFoto);
 
-        int respuesta = JOptionPane.showConfirmDialog(this, formulario,
-                "Editar prenda", JOptionPane.OK_CANCEL_OPTION);
-        if (respuesta == JOptionPane.OK_OPTION) {
+        JPanel panelCategorias = new JPanel(new BorderLayout(8, 0));
+        panelCategorias.setBackground(CREMA); // fondo crema
+        panelCategorias.add(tema.crearEtiquetaNegrita("Categorías:"), BorderLayout.WEST);
+        panelCategorias.add(selectorCategorias, BorderLayout.CENTER);
+
+        JPanel formulario = new JPanel(new BorderLayout(0, 8));
+        formulario.setBackground(CREMA); 
+        formulario.setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12)); // margen crema alrededor porque quedaba mal si no
+        formulario.add(campos, BorderLayout.CENTER);
+        formulario.add(panelCategorias, BorderLayout.SOUTH);
+
+        if (tema.mostrarFormulario(this, formulario, "Editar prenda")) {
+            if (txtNombre.getText().trim().isEmpty() || txtColor.getText().trim().isEmpty()) {
+                Tema.getInstancia().mostrarAviso(this, "El nombre y el color son obligatorios", "Error", JOptionPane.ERROR_MESSAGE);
+                return;
+            }
+            Prenda cambios = new Prenda();
+            cambios.setId(prenda.getId());
+            cambios.setNombre(txtNombre.getText().trim());
+            cambios.setDescripcion(txtDescripcion.getText().trim());
+            cambios.setTipoPrenda((TipoPrenda) cbTipo.getSelectedItem());
+            cambios.setEstiloPrenda((EstiloPrenda) cbEstilo.getSelectedItem());
+            cambios.setColor(txtColor.getText().trim());
+            cambios.setMarca(txtMarca.getText().trim());
+            cambios.setTemporadaPrenda((Temporada) cbTemporada.getSelectedItem());
+            cambios.setUsableComoAccesorio(chkAccesorio.isSelected());
             // SPRINT 2: el cambio se guarda también en la base de datos
-            boolean editada = gestorPrendas.editarPrendaGuardada(todasLasPrendas, prenda.getId(),
-                    txtNombre.getText().trim(), txtTipo.getText().trim(), txtColor.getText().trim());
+            boolean editada = gestorPrendas.editarPrendaGuardada(todasLasPrendas, cambios);
             if (!editada) {
-                JOptionPane.showMessageDialog(this,
-                        "No se ha podido guardar el cambio en la base de datos.",
-                        "Error", JOptionPane.ERROR_MESSAGE);
+                Tema.getInstancia().mostrarAviso(this, "No se ha podido guardar el cambio en la base de datos.", "Error", JOptionPane.ERROR_MESSAGE);
                 return;
             }
             prenda.setRutaFoto(rutaFoto[0]);
             gestorPrendas.guardarFoto(prenda);
+            prenda.setCategoriasPersonalizadas(new ArrayList<>(selectorCategorias.getSeleccionadas()));
+            gestorCategoriasPers.marcarFavorito(prenda, prenda.isEsFavorito());
+            gestorCategoriasPers.guardarPrenda(prenda); // lo guarda el gestor de categorias (socket)
             mostrarPrendas(todasLasPrendas); // refrescar la lista
             actualizarDesplegables();        // refrescar desplegables
             panelFiltro.actualizarPrendas(todasLasPrendas); // actualizar el filtro con la prenda editada
@@ -720,10 +982,10 @@ public class JVentana extends JFrame {
         panel.setBorder(BorderFactory.createEmptyBorder(30, 30, 30, 30));
 
         JLabel lblTitulo = new JLabel("Mi perfil");
-        lblTitulo.setFont(new Font("SansSerif", Font.BOLD, 20));
+        lblTitulo.setFont(Tema.getInstancia().crearFuente(Font.BOLD, 20));;
         lblTitulo.setForeground(BURDEOS);
 
-        JLabel lblEmail = new JLabel("Correo: " + obtenerEmailUsuario());
+        JLabel lblEmail = Tema.getInstancia().crearEtiqueta("Correo: " + obtenerEmailUsuario());
 
         JButton btnCerrarSesion = crearBoton("Cerrar sesión");
         btnCerrarSesion.addActionListener(e -> {
@@ -740,18 +1002,9 @@ public class JVentana extends JFrame {
         return panel;
     }
 
-    // Crea un botón con el estilo de dressB (fondo burdeos y letra crema)
+    // Crea un botón con el estilo de dressB (lo hace Tema, para que todos los botones sean iguales)
     private JButton crearBoton(String texto) {
-        JButton boton = new JButton(texto);
-        boton.setBackground(BURDEOS);
-        boton.setForeground(CREMA);
-        boton.setFont(new Font("SansSerif", Font.BOLD, 13));
-        boton.setFocusPainted(false);
-        boton.setBorderPainted(false);
-        boton.setOpaque(true);
-        boton.setCursor(new Cursor(Cursor.HAND_CURSOR));
-        boton.setBorder(BorderFactory.createEmptyBorder(8, 16, 8, 16));
-        return boton;
+        return Tema.getInstancia().crearBoton(texto); // le pido el botón a Tema
     }
 
     // Devuelve el correo del usuario que ha iniciado sesión

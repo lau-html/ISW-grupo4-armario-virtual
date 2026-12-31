@@ -18,14 +18,16 @@ public class VentanaOutfits extends JFrame {
         setSize(400, 200);
         setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE); // Ventana independiente
         setLayout(new BorderLayout());
+        getContentPane().setBackground(Tema.CREMA);
 
         // Simulacion de listas filtradas del armario
         inicializarListasPrendas();
 
-        lblResultado = new JLabel("Haz clic en 'Random' para crear un outfit", SwingConstants.CENTER);
+        lblResultado = Tema.getInstancia().crearEtiqueta("Haz clic en 'Random' para crear un outfit");
+        lblResultado.setHorizontalAlignment(SwingConstants.CENTER);
         add(lblResultado, BorderLayout.CENTER);
 
-        JButton btnRandom = new JButton("Crear Outfit Random");
+        JButton btnRandom = Tema.getInstancia().crearBoton("Crear Outfit Random");
         add(btnRandom, BorderLayout.SOUTH);
 
         btnRandom.addActionListener(new ActionListener() {

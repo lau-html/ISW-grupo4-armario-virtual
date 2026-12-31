@@ -1,12 +1,22 @@
 package icai.dtc.isw.ui;
 
-import icai.dtc.isw.controler.GestorUsuarios;
-import icai.dtc.isw.domain.Usuario;
-
-import javax.swing.*;
-import java.awt.*;
+import java.awt.GridLayout;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
+
+import javax.swing.BorderFactory;
+import javax.swing.JButton;
+import javax.swing.JFrame;
+import javax.swing.JLabel;
+import javax.swing.JOptionPane;
+import javax.swing.JPanel;
+import javax.swing.JPasswordField;
+import javax.swing.JTextField;
+import javax.swing.SwingUtilities;
+
+import icai.dtc.isw.client.ClienteUsuarios;
+import icai.dtc.isw.controler.GestorUsuarios;
+import icai.dtc.isw.domain.Usuario;
 
 public class VentanaLogin extends JFrame {
 
@@ -14,11 +24,10 @@ public class VentanaLogin extends JFrame {
     private JPasswordField txtPassword;
     private JButton btnLogin;
     private JButton btnIrRegistro;
-    private GestorUsuarios gestorUsuarios;
+    private ClienteUsuarios gestorUsuarios; //ahora el login va por el servidor
 
     public VentanaLogin() {
-        gestorUsuarios = new GestorUsuarios();
-
+        gestorUsuarios = new ClienteUsuarios();
         setTitle("dressB - Inicio de sesión");
         setSize(400, 260);
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
@@ -26,17 +35,20 @@ public class VentanaLogin extends JFrame {
         setResizable(false);
 
         // Panel principal
-        JPanel panel = new JPanel(new GridLayout(4, 2, 10, 15));
+        JPanel panel = new JPanel(new GridLayout(3, 2, 10, 15));
+        panel.setBackground(Tema.CREMA); // fondo crema de la app
         panel.setBorder(BorderFactory.createEmptyBorder(25, 30, 25, 30));
 
-        JLabel lblEmail = new JLabel("Correo electrónico:");
+        JLabel lblEmail = Tema.getInstancia().crearEtiquetaNegrita("Correo electrónico:"); // etiqueta en negrita de Tema
         txtEmail = new JTextField();
+        Tema.getInstancia().estilizarCampoTexto(txtEmail); // estilo de Tema
 
-        JLabel lblPassword = new JLabel("Contraseña:");
+        JLabel lblPassword = Tema.getInstancia().crearEtiquetaNegrita("Contraseña:"); // etiqueta en negrita de Tema
         txtPassword = new JPasswordField();
+        Tema.getInstancia().estilizarCampoTexto(txtPassword); // estilo de Tema
 
-        btnLogin = new JButton("Iniciar Sesión");
-        btnIrRegistro = new JButton("Crear Cuenta");
+        btnLogin = Tema.getInstancia().crearBoton("Iniciar Sesión"); // boton burdeos de Tema
+        btnIrRegistro = Tema.getInstancia().crearBoton("Crear Cuenta");
 
         panel.add(lblEmail);
         panel.add(txtEmail);
@@ -91,10 +103,7 @@ public class VentanaLogin extends JFrame {
         String password = new String(txtPassword.getPassword()).trim();
 
         if (email.isEmpty() || password.isEmpty()) {
-            JOptionPane.showMessageDialog(VentanaLogin.this,
-                    "Introduce correo y contraseña.",
-                    "Campos incompletos",
-                    JOptionPane.WARNING_MESSAGE);
+            Tema.getInstancia().mostrarAviso(VentanaLogin.this, "Introduce correo y contraseña.", "Campos incompletos", JOptionPane.WARNING_MESSAGE);
             return;
         }
 
@@ -104,10 +113,7 @@ public class VentanaLogin extends JFrame {
                 // Guardar usuario en sesión global para el aislamiento del armario
                 SesionUsuario.setUsuarioLogueado(usuario);
 
-                JOptionPane.showMessageDialog(VentanaLogin.this,
-                        "Bienvenido/a, " + usuario.getEmail(),
-                        "Sesión iniciada",
-                        JOptionPane.INFORMATION_MESSAGE);
+                Tema.getInstancia().mostrarAviso(VentanaLogin.this, "Bienvenido/a, " + usuario.getEmail(), "Sesión iniciada", JOptionPane.INFORMATION_MESSAGE); 
 
                 dispose(); // Cerrar ventana de login
 
@@ -116,15 +122,9 @@ public class VentanaLogin extends JFrame {
             }
         } catch (IllegalArgumentException ex) {
             // Con las credenciales erróneas se muestra un error
-            JOptionPane.showMessageDialog(VentanaLogin.this,
-                    ex.getMessage(),
-                    "Error de autenticación",
-                    JOptionPane.ERROR_MESSAGE);
+            Tema.getInstancia().mostrarAviso(VentanaLogin.this, ex.getMessage(), "Error de autenticación", JOptionPane.ERROR_MESSAGE);
         } catch (Exception ex) {
-            JOptionPane.showMessageDialog(VentanaLogin.this,
-                    "Error de conexión: " + ex.getMessage(),
-                    "Error",
-                    JOptionPane.ERROR_MESSAGE);
+            Tema.getInstancia().mostrarAviso(VentanaLogin.this, "Error de conexión: " + ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
         }
     }
 

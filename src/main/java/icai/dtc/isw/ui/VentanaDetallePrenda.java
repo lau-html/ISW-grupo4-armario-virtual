@@ -2,7 +2,6 @@ package icai.dtc.isw.ui;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Cursor;
-import java.awt.Dimension;
 import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.Graphics;
@@ -10,7 +9,7 @@ import java.awt.Graphics2D;
 import java.awt.GridLayout;
 import java.awt.Image;
 import java.awt.RenderingHints;
-import java.io.File;
+import java.net.URL;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -28,7 +27,6 @@ import javax.swing.SwingUtilities;
 import javax.swing.Timer;
 
 import icai.dtc.isw.GestorCategoriasPers;
-import icai.dtc.isw.GestorPrendas;
 import icai.dtc.isw.Prenda;
 
 
@@ -42,7 +40,7 @@ public class VentanaDetallePrenda extends JDialog {
     private JButton btnCategorias; // boton para asignar o quitar categorias personalizadas a la prenda
     private JPopupMenu menuCategorias = new JPopupMenu(); // submenu con las categorias disponibles, se abre al pulsar el boton
     private GestorCategoriasPers gestorPers; // gestor de categorias (compartido) es el mismo que usa el panel de filtros
-    private final GestorPrendas gestorPrendas = new GestorPrendas(); // para guardar los cambios en la BD
+    // quito el gestor de prendas porque ya pasa por socketserver y no es necesario que la ventana toque la BD, solo el gestor de categorias (que es el que guarda las prendas en la BD)
     private Runnable alCambiarCategorias; // un aviso a la ventana principal que la avisara para repintar filtros y prendas cuando algo cambie aqui
 
 
@@ -54,19 +52,22 @@ public class VentanaDetallePrenda extends JDialog {
 
         // Configuración básica de la ventana con el nombre unificado dressB
         setTitle("dressB - Detalle de Prenda");
-        setSize(420, 550);
+        setSize(420, 700);
         setLocationRelativeTo(null);
         setModal(true);
         setLayout(new BorderLayout(15, 15));
+        getContentPane().setBackground(Tema.CREMA); // fondo crema
 
         // 1. ZONA SUPERIOR: Botón de Favoritos
         // Incluye el botón de favoritos con forma de corazón para marcar y desmarcar la prenda.
-        JPanel panelSuperior = new JPanel(new FlowLayout(FlowLayout.RIGHT));
+        JPanel panelSuperior = new JPanel(new FlowLayout(FlowLayout.RIGHT, 12,12)); // 12 px de hueco (aire) alrededor
+        panelSuperior.setBackground(Tema.CREMA);
         btnFavorito = new JButton();
         btnFavorito.setFont(new Font("SansSerif", Font.BOLD, 24));
         btnFavorito.setFocusPainted(false);
         btnFavorito.setContentAreaFilled(false);
         btnFavorito.setBorderPainted(false);
+        btnFavorito.setBorder(BorderFactory.createEmptyBorder(0, 4, 0, 4)); // sin hueco para alinear con boton
         btnFavorito.setCursor(new Cursor(Cursor.HAND_CURSOR));
 
         actualizarAspectoCorazon();
@@ -82,15 +83,12 @@ public class VentanaDetallePrenda extends JDialog {
                 mostrarMensajeTemporal("Eliminado de favoritos"); // avisar al quitarlo de favoritos
             }
             actualizarAspectoCorazon();
-            gestorPrendas.guardarCategoriasYFavorito(prenda); // lo guardo tambien en la BD
+            gestorPers.guardarPrenda(prenda); //lo guarda el gestor de categorias (socket)
             alCambiarCategorias.run(); // aviso al filtro tanto al marcar como al desmarcar
         });
 
         // boton de categorias personalizadas, permite abrir un submenu para asignar/quitar las de esta prenda y para crear nuevas
-        btnCategorias = new JButton("Categorías");
-        btnCategorias.setFont(new Font("SansSerif", Font.BOLD, 13));
-        btnCategorias.setFocusPainted(false);
-        btnCategorias.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        btnCategorias = Tema.getInstancia().crearBoton("Categorías"); // boton burdeos de Tema
         btnCategorias.addActionListener(e -> {
             rellenarMenuCategorias(); // lo relleno justo al abrir para que salgan las categorias y cambios de ahora
             menuCategorias.show(btnCategorias, 0, btnCategorias.getHeight());
@@ -109,6 +107,7 @@ public class VentanaDetallePrenda extends JDialog {
         // 3. ZONA INFERIOR: Toda la información que antes salía en el listado principal
         JPanel panelInfo = new JPanel(new GridLayout(0, 1, 5, 5));
         panelInfo.setBorder(BorderFactory.createEmptyBorder(10, 25, 20, 25));
+        panelInfo.setBackground(Tema.CREMA);
 
         panelInfo.add(crearEtiquetaDato("Nombre: ", p.getNombre()));
         panelInfo.add(crearEtiquetaDato("Tipo: ", p.getTipo()));
@@ -123,31 +122,47 @@ public class VentanaDetallePrenda extends JDialog {
 
     private JLabel crearEtiquetaDato(String titulo, String valor) {
         JLabel label = new JLabel("<html><b>" + titulo + "</b>" + (valor != null ? valor : "No especificado") + "</html>");
-        label.setFont(new Font("SansSerif", Font.PLAIN, 14));
+        label.setFont(Tema.getInstancia().fuenteNormal); // letra de Tema
+        label.setForeground(Tema.BURDEOS); // texto burdeos
         return label;
     }
 
     private void actualizarAspectoCorazon() {
         if (prenda.isEsFavorito()) {
             btnFavorito.setText("♥");
-            btnFavorito.setForeground(Color.RED);
+            btnFavorito.setForeground(Tema.ROSA);
             btnFavorito.setToolTipText("Quitar de Favoritos");
         } else {
             btnFavorito.setText("♡");
-            btnFavorito.setForeground(Color.GRAY);
+            btnFavorito.setForeground(Tema.GRIS_TEXTO);
             btnFavorito.setToolTipText("Añadir a Favoritos");
         }
     }
 
+    // Foto de la prenda en grande ESCALADA, SIN QUE SE DEFORME (si no hay, pone no_pic.jpg)
     private void cargarImagenEnGrande(String ruta, JLabel etiquetaDestino) {
-        if (ruta != null && !ruta.isEmpty() && new File(ruta).exists()) {
-            ImageIcon iconoOriginal = new ImageIcon(ruta);
-            Image imagenEscalada = iconoOriginal.getImage().getScaledInstance(260, 260, Image.SCALE_SMOOTH);
-            etiquetaDestino.setIcon(new ImageIcon(imagenEscalada));
-        } else {
-            etiquetaDestino.setText("[ Sin foto disponible ]");
-            etiquetaDestino.setPreferredSize(new Dimension(260, 260));
-            etiquetaDestino.setBorder(BorderFactory.createLineBorder(Color.LIGHT_GRAY));
+        etiquetaDestino.setText("Sin foto"); // por si no carga ninguna imagen
+        etiquetaDestino.setFont(Tema.getInstancia().fuenteNormal);
+        etiquetaDestino.setForeground(Tema.GRIS_TEXTO);
+
+        ImageIcon icono = null; // la imagen que se va a pintar
+        if (ruta != null && !ruta.isEmpty()) {
+            icono = new ImageIcon(ruta); // cargar la foto de la prenda
+        }
+        if (icono == null || icono.getIconWidth() <= 0) { // no hay foto o no se ha podido cargar
+            URL urlNoFoto = getClass().getResource("/no_pic.jpg"); // busca la foto por defecto en resources
+            if (urlNoFoto != null) { // si la foto existe la pone
+                icono = new ImageIcon(urlNoFoto);
+            }
+        }
+
+        if (icono != null && icono.getIconWidth() > 0) { // solo si hay una imagen valida (width > 0)
+            double escala = Math.min(340.0 / icono.getIconWidth(), 280.0 / icono.getIconHeight()); // cuanto hay que encoger
+            int anchoNuevo = (int) (icono.getIconWidth() * escala);
+            int altoNuevo = (int) (icono.getIconHeight() * escala);
+            Image imagen = icono.getImage().getScaledInstance(anchoNuevo, altoNuevo, Image.SCALE_SMOOTH);
+            etiquetaDestino.setText(""); // quito el texto de sin foto
+            etiquetaDestino.setIcon(new ImageIcon(imagen)); // pongo la nueva imagen
         }
     }
 
@@ -168,7 +183,7 @@ public class VentanaDetallePrenda extends JDialog {
                 g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 
                 // Mismo tono BURDEOS (87, 6, 45) con canal alfa a 210 (sobre 255) para darle transparencia
-                g2.setColor(new Color(87, 6, 45, 210));
+                g2.setColor(new Color(Tema.BURDEOS.getRed(), Tema.BURDEOS.getGreen(), Tema.BURDEOS.getBlue(), 210)); // burdeos de Tema con transparencia
                 // Dibuja el rectángulo con un radio de curvatura de 25px en las esquinas
                 g2.fillRoundRect(0, 0, getWidth(), getHeight(), 25, 25);
                 g2.dispose();
@@ -179,8 +194,8 @@ public class VentanaDetallePrenda extends JDialog {
         panelRedondeado.setBorder(BorderFactory.createEmptyBorder(12, 24, 12, 24));
 
         JLabel lblMensaje = new JLabel(mensaje, SwingConstants.CENTER);
-        lblMensaje.setForeground(new Color(251, 246, 241)); // Color CREMA para el texto
-        lblMensaje.setFont(new Font("SansSerif", Font.BOLD, 14));
+        lblMensaje.setForeground(Tema.CREMA);
+        lblMensaje.setFont(Tema.getInstancia().fuenteNegrita); // letra de Tema
 
         panelRedondeado.add(lblMensaje, BorderLayout.CENTER);
         dialogMensaje.setContentPane(panelRedondeado);
@@ -199,6 +214,7 @@ public class VentanaDetallePrenda extends JDialog {
     // rellena el menu con una opcion por cada categoria del gestor que comparten, las que ya tiene la prenda salen marcadas
     private void rellenarMenuCategorias() {
         menuCategorias.removeAll();
+        menuCategorias.setBackground(Tema.CREMA);
         List<String> asignadas = prenda.getCategoriasPersonalizadas(); // puede ser null si la prenda aun no tiene lista
         for (String nombre : gestorPers.getCategorias()) {
             if ("FAVORITOS".equals(nombre)) {
@@ -212,12 +228,14 @@ public class VentanaDetallePrenda extends JDialog {
                 textoOpcion = nombre;
             }
             JMenuItem opcion = new JMenuItem(textoOpcion);
+            Tema.getInstancia().estilizarOpcionMenu(opcion);
 
             opcion.addActionListener(e -> alternarCategoria(nombre));
             menuCategorias.add(opcion);
         }
         menuCategorias.addSeparator();
         JMenuItem nueva = new JMenuItem("Nueva categoría..."); // crea el nombre en el gestor para que luego se pueda asignar
+        Tema.getInstancia().estilizarOpcionMenu(nueva); // estilo de Tema
         nueva.addActionListener(e -> crearCategoria()); // abre un dialogo para pedir el nombre y lo crea en el gestor, si ya existe, aviso de duplicado
         menuCategorias.add(nueva);
     }
@@ -230,23 +248,20 @@ public class VentanaDetallePrenda extends JDialog {
         } else {
             gestorPers.asignarCategoria(prenda, nombre);
         }
-        gestorPrendas.guardarCategoriasYFavorito(prenda); // lo guardo tambien en la BD
+        gestorPers.guardarPrenda(prenda); //lo guarda el gestor de categorias (socket)
         alCambiarCategorias.run(); // aviso a la ventana principal para que refresque el panel de filtros y las prendas
     }
 
     // pide el nombre y lo crea en el gestor, si esta repetido, el aviso de repeticion lo muestra la ventana (no el gestor donde estaba antes)
     private void crearCategoria() {
-        String nombre = JOptionPane.showInputDialog(this, "Nombre de la nueva categoría:");
+        String nombre = Tema.getInstancia().pedirTexto(this, "Nombre de la nueva categoría:", "Nueva categoría");
         if (nombre == null) {
             return; // cancela
         }
         if (gestorPers.anadirCategoria(nombre)) {
             alCambiarCategorias.run(); // para que aparezca en los filtros aunque aun no tenga prendas
         } else if (!nombre.trim().isEmpty()) {
-            JOptionPane.showMessageDialog(this,
-                "La categoría '" + nombre.trim() + "' ya existe.",
-                "Advertencia de Duplicado",
-                JOptionPane.WARNING_MESSAGE);
+            Tema.getInstancia().mostrarAviso(this, "La categoría '" + nombre.trim() + "' ya existe.", "Categoría duplicada", JOptionPane.WARNING_MESSAGE);
         }
     }
 

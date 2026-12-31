@@ -1,5 +1,9 @@
 package icai.dtc.isw.dao;
 
+import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -7,44 +11,17 @@ import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.util.ArrayList;
 import java.util.List;
-import java.io.File;
-import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
 
 import icai.dtc.isw.Prenda;
 
 public class PrendaDAO {
-
-    public boolean registrarPrenda(Prenda prenda) {
-        String sql = "INSERT INTO prenda (nombre, descripcion, tipo, color, marca, temporada) VALUES (?, ?, ?, ?, ?, ?)";
-
-        // Obtenemos la conexión usando tu ConnectionDAO
-        try (Connection conn = ConnectionDAO.getInstance().getConnection();
-             PreparedStatement pstmt = conn.prepareStatement(sql)) {
-
-            pstmt.setString(1, prenda.getNombre());
-            pstmt.setString(2, prenda.getDescripcion());
-            pstmt.setString(3, prenda.getTipo());
-            pstmt.setString(4, prenda.getColor());
-            pstmt.setString(5, prenda.getMarca());
-            pstmt.setString(6, prenda.getTemporada());
-
-            int filasAfectadas = pstmt.executeUpdate();
-            return filasAfectadas > 0;
-
-        } catch (SQLException e) {
-            e.printStackTrace();
-            return false;
-        }
-    }
 
     // ======================= SPRINT 2: PRENDAS POR USUARIO EN LA BD =======================
     // La conexión NO se cierra en estos métodos: ConnectionDAO la comparte entre todas las consultas.
 
     /**
      * Guarda la prenda asociada a su dueño (prenda.getCorreoUsuario()).
-     * GestorPrendas.guardarPrenda(...) rellena el correo con SesionUsuario.getUsuarioActual().
+     * GestorPrendas.guardarPrenda(...) rellena el correo con el usuario que ha iniciado sesión
      */
     public boolean guardarPrendaUsuario(Prenda prenda) {
         String email = prenda.getCorreoUsuario();
@@ -53,8 +30,8 @@ public class PrendaDAO {
             return false;
         }
 
-        String sql = "INSERT INTO prenda (nombre, descripcion, tipo, estilo, color, marca, temporada, usuario_email, categorias, favorito, ruta_foto,foto) "
-        + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?,?,?)";
+        String sql = "INSERT INTO prenda (nombre, descripcion, tipo, estilo, color, marca, temporada, usuario_email, categorias, favorito, ruta_foto,foto, usable_como_accesorio) "
+        + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?,?,?,?)";
 
         Connection conn = ConnectionDAO.getInstance().getConnection();
 
@@ -71,6 +48,7 @@ public class PrendaDAO {
             pstmt.setBoolean(10, prenda.isEsFavorito());
             pstmt.setString(11,prenda.getRutaFoto());
             pstmt.setBytes(12, leerFoto(prenda.getRutaFoto()));
+            pstmt.setBoolean(13, prenda.isUsableComoAccesorio());
 
             return pstmt.executeUpdate() > 0;
         } catch (SQLException e) {
@@ -92,7 +70,7 @@ public class PrendaDAO {
         // El orden solo puede valer ASC o DESC, así que concatenarlo es seguro.
         // El email SIEMPRE va con "?" para evitar inyección SQL.
         String orden = masRecientesPrimero ? "DESC" : "ASC";
-        String sql = "SELECT id, nombre, descripcion, tipo, estilo, color, marca, temporada, usuario_email, fecha_creacion, categorias, favorito,ruta_foto,foto "
+        String sql = "SELECT id, nombre, descripcion, tipo, estilo, color, marca, temporada, usuario_email, fecha_creacion, categorias, favorito,ruta_foto,foto, usable_como_accesorio "
                 + "FROM prenda WHERE usuario_email = ? "
                 + "ORDER BY fecha_creacion " + orden + ", id " + orden;
         Connection conn = ConnectionDAO.getInstance().getConnection();
@@ -117,6 +95,7 @@ public class PrendaDAO {
                     }
                     p.setCategoriasPersonalizadas(textoACategorias(rs.getString("categorias"))); // las recupero de la BD
                     p.setEsFavorito(rs.getBoolean("favorito"));
+                    p.setUsableComoAccesorio(rs.getBoolean("usable_como_accesorio"));
                     p.setRutaFoto(guardarFotoTemporal(rs.getInt("id"), rs.getBytes("foto"), rs.getString("ruta_foto")));
                     prendas.add(p);
                 }
@@ -129,19 +108,26 @@ public class PrendaDAO {
     }
 
     /**
-     * Guarda en la BD los cambios de una prenda (nombre, tipo y color).
+     * Guarda en la BD todos los atributos editables de una prenda
+     * (nombre, descripción, tipo, estilo, color, marca y temporada).
      * Solo la modifica si pertenece a ese usuario. Devuelve true si se ha actualizado.
      */
-    public boolean actualizarPrenda(int id, String nombre, String tipo, String color, String usuarioEmail) {
-        String sql = "UPDATE prenda SET nombre = ?, tipo = ?, color = ? WHERE id = ? AND usuario_email = ?";
+    public boolean actualizarPrenda(int id, Prenda datos, String usuarioEmail) {
+        String sql = "UPDATE prenda SET nombre = ?, descripcion = ?, tipo = ?, estilo = ?, color = ?, marca = ?, temporada = ?, usable_como_accesorio = ? "
+                + "WHERE id = ? AND usuario_email = ?";
         Connection conn = ConnectionDAO.getInstance().getConnection();
 
         try (PreparedStatement pstmt = conn.prepareStatement(sql)) {
-            pstmt.setString(1, nombre);
-            pstmt.setString(2, tipo);
-            pstmt.setString(3, color);
-            pstmt.setInt(4, id);
-            pstmt.setString(5, usuarioEmail);
+            pstmt.setString(1, datos.getNombre());
+            pstmt.setString(2, datos.getDescripcion());
+            pstmt.setString(3, datos.getTipo());
+            pstmt.setString(4, datos.getEstilo());
+            pstmt.setString(5, datos.getColor());
+            pstmt.setString(6, datos.getMarca());
+            pstmt.setString(7, datos.getTemporada());
+            pstmt.setBoolean(8, datos.isUsableComoAccesorio());
+            pstmt.setInt(9, id);
+            pstmt.setString(10, usuarioEmail);
             return pstmt.executeUpdate() > 0;
         } catch (SQLException e) {
             System.out.println("Error al actualizar la prenda " + id);
