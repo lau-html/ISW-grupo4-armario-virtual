@@ -1,11 +1,14 @@
 package icai.dtc.isw;
 
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
 import java.util.ArrayList;
 import java.util.List;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 class GestorPrendasTest {
 
@@ -63,5 +66,20 @@ class GestorPrendasTest {
         boolean resultado = gestor.editarPrenda(armario, 99, "X", "Y", "Z");
 
         assertFalse(resultado);
+    }
+
+
+    // Como el gestor sin email no tiene usuario, no llega a la base de datos
+
+    @Test
+    void sinUsuarioNoSeCarganNiGuardanPrendas() {
+        assertTrue(gestor.cargarPrendasUsuario(true).isEmpty());
+        assertFalse(gestor.guardarPrenda(new Prenda("Falda", "Falda", "Negro")));
+    }
+
+    @Test
+    void sinUsuarioNoSeEliminaDeLaLista() {
+        assertFalse(gestor.eliminarPrendaGuardada(armario, 2));
+        assertEquals(3, armario.size());
     }
 }

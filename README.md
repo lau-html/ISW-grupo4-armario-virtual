@@ -15,6 +15,7 @@ Es el proyecto del Grupo 4 de Ingeniería del Software (ICAI): Irene Guzmán, Ma
 - Ver las prendas en tarjetas con foto, y el detalle de cada una con doble clic.
 - Marcar prendas como favoritas.
 - Ver qué prendas no están en ningún outfit.
+- Ver el listado de prendas en texto, con el total.
 - Ordenar las prendas por antigüedad.
 
 **Filtros y categorías**
@@ -38,20 +39,35 @@ Es el proyecto del Grupo 4 de Ingeniería del Software (ICAI): Irene Guzmán, Ma
 - Marca de las prendas que no aparecen en ningún outfit.
 - Interfaz renovada con un tema común (`Tema`): colores, fuentes DM Sans y Gasoek One, pestañas y tarjetas de prendas.
 
+## Arquitectura cliente-servidor
+
+La aplicación ya no accede directamente a la base de datos: las ventanas hablan con un `SocketServer`, que es quien consulta PostgreSQL.
+
+```
+Ventanas (ui) -> ClienteX -> Client --socket--> SocketServer -> ServidorX -> Gestor -> DAO -> PostgreSQL
+```
+
+- Cada mensaje (`Message`) lleva un `context`, que indica la operación (por ejemplo `/prendas/cargar`), y un mapa con los datos.
+- `SocketServer` mira el área (`/usuarios/`, `/categorias/`, `/outfits/`, `/prendas/`) y se lo pasa a su clase `ServidorX`. Atiende cada conexión en un hilo.
+- `ClienteCategorias`, `ClienteOutfits` y `ClientePrendas` heredan del gestor correspondiente y solo sobrescriben los métodos que tocan la base de datos (patrón Proxy).
+- Las fotos se pasan como rutas de fichero, así que el servidor y la aplicación tienen que estar en el mismo ordenador.
+
 ## Cómo ejecutarlo
 
 Hace falta tener instalado el JDK 17 y Maven (viene incluido en IntelliJ IDEA).
 
 1. Clonar el repositorio y abrirlo en IntelliJ. Maven descarga solo las dependencias del `pom.xml`.
 2. Revisar la conexión a la base de datos en `src/main/resources/properties.xml` (`ddbb.connection`, `ddbb.user` y `ddbb.password`). La base de datos es PostgreSQL y está en una instancia EC2 de AWS, así que tu IP tiene que estar permitida en su grupo de seguridad.
-3. Ejecutar la clase `JVentana`, que está en `src/main/java/icai/dtc/isw/ui`. Se abre la ventana de inicio de sesión.
+3. En IntelliJ, ejecutar la clase `SocketServer` (en `src/main/java/icai/dtc/isw/server`) y dejarla en marcha. Tiene que salir `Listening port 8081`.
+4. Sin parar el servidor, iniciar una segunda ejecución desde la clase `JVentana` (en `src/main/java/icai/dtc/isw/ui`). Se abre la ventana de inicio de sesión.
 
-No hace falta arrancar el servidor: la aplicación se conecta directamente a la base de datos.
+El cliente busca el servidor en las entradas `host` y `port` de `properties.xml` (por defecto `127.0.0.1:8081`). Si se cambia algo del servidor, los gestores o los DAO, hay que reiniciarlo.
 
-También se puede generar el .jar y ejecutarlo:
+También se pueden generar los .jar y ejecutarlos, cada uno en su terminal:
 
 ```
 mvn clean package
+java -jar target/server_isw.jar
 java -jar target/client_isw.jar
 ```
 
@@ -62,6 +78,9 @@ java -jar target/client_isw.jar
 | `ui` | Ventanas y componentes de la interfaz (Swing). `JVentana` es el punto de entrada. |
 | `icai.dtc.isw` | Lógica y modelo: `Prenda`, `Outfit`, los gestores, las enumeraciones y el generador de outfits aleatorios. |
 | `controler` | Registro e inicio de sesión de usuarios. |
+| `server` | `SocketServer` y las clases `ServidorX` que atienden cada área. |
+| `client` | `Client` (la conexión por socket) y las clases `ClienteX` que usan las ventanas. |
+| `message` | `Message`, el objeto que viaja entre cliente y servidor. |
 | `dao` | Acceso a la base de datos con JDBC. |
 | `domain` | Entidad `Usuario`. |
 | `configuration` | Lectura de `properties.xml`. |
@@ -77,13 +96,13 @@ Cada funcionalidad tiene sus pruebas unitarias: prendas, edición de prendas, en
 Usamos GitHub Actions (carpeta `.github/workflows`):
 
 - **Ejecutar tests con Maven**: lanza `mvn test` cada vez que se sube algo a `dev` o `main`, o se abre un Pull Request hacia ellas.
-- **Build and Deploy (Main)**: al subir a `main`, genera el .jar y lo despliega con Docker en la instancia EC2 de AWS. Necesita los secrets `AWS_HOST`, `AWS_USER` y `AWS_SSH_KEY`.
+- **Build and Deploy (Main)**: pensado para desplegar el servidor con Docker en la instancia EC2 de AWS al subir a `main`. Ahora mismo no lo usamos (la aplicación y el servidor se ejecutan en local) y falla si no están configurados los secrets `AWS_HOST`, `AWS_USER` y `AWS_SSH_KEY`.
 
 ## Ramas
 
 Trabajamos con `main` (lo que se entrega) y `dev` (desarrollo). Para cada tarea creamos una rama `feature/...` desde `dev`, abrimos un Pull Request a `dev` que revisa otra compañera y, cuando se hace el merge, borramos la rama.
 
-## Cuenta de prueba
+## Credenciales de prueba
 
 - Correo: correovictoria@dressB.com
 - Contraseña: victorialamejorponnosun10!

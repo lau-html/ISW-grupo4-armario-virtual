@@ -6,7 +6,6 @@ import java.util.Comparator;
 import java.util.List;
 
 import icai.dtc.isw.dao.PrendaDAO;
-import icai.dtc.isw.ui.SesionUsuario;
 
 public class GestorPrendas { // SPRINT 1: EDITAR Y ELIMINAR PRENDAS
 
@@ -44,6 +43,15 @@ public class GestorPrendas { // SPRINT 1: EDITAR Y ELIMINAR PRENDAS
     // Los métodos de arriba (Sprint 1) siguen igual: trabajan solo con la lista y los usan los tests.
 
     private final PrendaDAO prendaDAO = new PrendaDAO();
+    private final String email;
+
+    public GestorPrendas() {
+        this(null); // sin usuario, tests y logica no tocan la BBDD, en memoria (SocketServer y Cliente)
+    }
+
+    public GestorPrendas(String email) {
+        this.email = email;
+    }
 
     /**
      * Carga de la BD las prendas del usuario con sesión iniciada
@@ -51,21 +59,20 @@ public class GestorPrendas { // SPRINT 1: EDITAR Y ELIMINAR PRENDAS
      * masRecientes = true -> más recientes primero; false -> más antiguas primero.
      */
     public List<Prenda> cargarPrendasUsuario(boolean masRecientes) {
-        if (!SesionUsuario.haySesion()) {
+        if (email == null) {
             System.out.println("No hay sesión iniciada: no se cargan prendas.");
             return new ArrayList<>();
         }
-        String email = SesionUsuario.getUsuarioActual().getEmail();
         return prendaDAO.getPrendasUsuario(email, masRecientes);
     }
 
     /** Guarda la prenda en la BD a nombre del usuario activo. Devuelve true si se ha guardado. */
     public boolean guardarPrenda(Prenda prenda) {
-        if (!SesionUsuario.haySesion()) {
+        if (email == null) {
             System.out.println("No hay sesión iniciada: no se puede guardar la prenda.");
             return false;
         }
-        prenda.setCorreoUsuario(SesionUsuario.getUsuarioActual().getEmail());
+        prenda.setCorreoUsuario(email); // para que el DAO la guarde a nombre del usuario activo
         return prendaDAO.guardarPrendaUsuario(prenda);
     }
 
@@ -86,14 +93,13 @@ public class GestorPrendas { // SPRINT 1: EDITAR Y ELIMINAR PRENDAS
     }
 
     public boolean editarPrendaGuardada(List<Prenda> prendas, Prenda cambios) {
-        if (!SesionUsuario.haySesion()) {
+        if (email == null) {
             System.out.println("No hay sesión iniciada: no se puede editar la prenda.");
             return false;
         }
         if (buscarPorId(prendas, cambios.getId()) == null) {
             return false;
         }
-        String email = SesionUsuario.getUsuarioActual().getEmail();
         if (!prendaDAO.actualizarPrenda(cambios.getId(), cambios, email)) {
             return false;
         }
@@ -102,11 +108,10 @@ public class GestorPrendas { // SPRINT 1: EDITAR Y ELIMINAR PRENDAS
 
     /** Borra la prenda de la BD y, si va bien, también de la lista. Devuelve true si se ha borrado. */
     public boolean eliminarPrendaGuardada(List<Prenda> prendas, int id) {
-        if (!SesionUsuario.haySesion()) {
+        if (email == null) {
             System.out.println("No hay sesión iniciada: no se puede eliminar la prenda.");
             return false;
         }
-        String email = SesionUsuario.getUsuarioActual().getEmail();
         if (!prendaDAO.eliminarPrenda(id, email)) {
             return false;
         }
@@ -137,11 +142,10 @@ public class GestorPrendas { // SPRINT 1: EDITAR Y ELIMINAR PRENDAS
 
     // Guarda en la BD la foto de la prenda y devuelve true si se ha guardado bien
     public boolean guardarFoto(Prenda prenda) {
-        if (!SesionUsuario.haySesion()) {
+        if (email == null) {
             System.out.println("No hay sesión iniciada: no se puede guardar la foto.");
             return false;
         }
-        String email = SesionUsuario.getUsuarioActual().getEmail();
         return prendaDAO.actualizarFoto(prenda.getId(), prenda.getRutaFoto(), email);
     }
 

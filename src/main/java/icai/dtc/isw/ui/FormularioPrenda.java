@@ -145,8 +145,9 @@ public class FormularioPrenda extends JFrame {
         nuevaPrenda.setRutaFoto(rutaFotoSeleccionada);
         nuevaPrenda.setUsableComoAccesorio(chkAccesorio.isSelected());
         nuevaPrenda.setCategoriasPersonalizadas(new ArrayList<>(selectorCategorias.getSeleccionadas()));
-        if (ventanaPrincipal != null) {
-            ventanaPrincipal.agregarPrenda(nuevaPrenda);
+
+        if (ventanaPrincipal != null && !ventanaPrincipal.agregarPrenda(nuevaPrenda)) {
+            return; // el aviso de error lo enseña la ventana principal
         }
 
         Tema.getInstancia().mostrarAviso(this, "¡Prenda añadida al armario!", "Nueva prenda", JOptionPane.INFORMATION_MESSAGE);

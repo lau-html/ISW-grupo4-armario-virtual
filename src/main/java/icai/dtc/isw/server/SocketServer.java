@@ -7,12 +7,8 @@ import java.io.ObjectOutputStream;
 import java.io.OutputStream;
 import java.net.ServerSocket;
 import java.net.Socket;
-import java.util.ArrayList;
-import java.util.HashMap;
 
 import icai.dtc.isw.configuration.PropertiesISW;
-import icai.dtc.isw.controler.CustomerControler;
-import icai.dtc.isw.domain.Customer;
 import icai.dtc.isw.message.Message;
 
 public class SocketServer extends Thread {
@@ -87,7 +83,7 @@ public class SocketServer extends Thread {
 	// mira por donde empieza el mensaje y se lo pasa a la clase de esa area
 	private Message repartir(Message mensajeIn) {
 		String context = mensajeIn.getContext();
-		try {
+		try { // aqui se van añadiendo las demas areas: /prendas/, /outfits/, /fotos/
 			if (context.startsWith("/usuarios/")) {
 				return new ServidorUsuarios().atender(mensajeIn);
 			}
@@ -97,7 +93,9 @@ public class SocketServer extends Thread {
 			if (context.startsWith("/outfits/")) {
 				return new ServidorOutfits().atender(mensajeIn);
 			}
-			// aqui se van añadiendo las demas areas: /prendas/, /outfits/, /fotos/
+			if (context.startsWith("/prendas/")) {
+				return new ServidorPrendas().atender(mensajeIn);
+			}
 		} catch (Exception e) {
 			return error(context, "Error en el servidor: " + e.getMessage());
 		}
